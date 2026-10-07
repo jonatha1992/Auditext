@@ -61,10 +61,14 @@ class TestSQLiteTranscriptionRepository(unittest.TestCase):
         self.assertIsNotNone(r1)
         self.assertEqual(r1.transcription, "Hello exact and suffix")
 
-        # Test suffix match
+        # Test suffix match with numeric prefix
         r2 = self.repository.get("D:/another/folder/test.wav")
         self.assertIsNotNone(r2)
         self.assertEqual(r2.transcription, "Hello exact and suffix")
+
+        # Test false positive prevention: "est.wav" must not match "123456_test.wav"
+        r3 = self.repository.get("D:/another/folder/est.wav")
+        self.assertIsNone(r3)
 
     def test_duplicate_file_path_replaces_record(self):
         record1 = TranscriptionRecord(

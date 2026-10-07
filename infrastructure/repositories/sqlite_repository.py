@@ -1,4 +1,5 @@
 import os
+import re
 import sqlite3
 import shutil
 import time
@@ -104,7 +105,7 @@ class SQLiteTranscriptionRepository(TranscriptionRepository):
             return saved_path
         except Exception as e:
             self.logger.error(f"Error al guardar transcripción: {e}")
-            return record.file_path
+            raise
 
     def get(self, file_path: str) -> TranscriptionRecord | None:
         try:
@@ -118,9 +119,10 @@ class SQLiteTranscriptionRepository(TranscriptionRepository):
             """, (file_path,))
             row = cursor.fetchone()
             
-            # 2. Try match by suffix if exact match fails
+            # 2. Try match by managed timestamp prefix pattern (\d+_filename) if exact match fails
             if not row and file_path:
                 base_name = os.path.basename(file_path)
+                pattern = re.compile(rf"^\d+_{re.escape(base_name)}$")
                 cursor.execute("""
                     SELECT file_name, duration, transcription, summary, language, created_at, id, file_path 
                     FROM transcripciones
@@ -128,7 +130,7 @@ class SQLiteTranscriptionRepository(TranscriptionRepository):
                 all_rows = cursor.fetchall()
                 for r in all_rows:
                     db_path = r[7]
-                    if db_path and os.path.basename(db_path).endswith(f"_{base_name}"):
+                    if db_path and pattern.match(os.path.basename(db_path)):
                         row = r[:7]
                         file_path = db_path
                         break
