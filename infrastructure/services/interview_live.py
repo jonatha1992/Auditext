@@ -1878,7 +1878,7 @@ class InterviewLiveSession:
     # El valor anterior dividía una oración en varios prompts sin contexto.
     # Sigue siendo el techo, pero ahora solo para texto ambiguo: una pregunta ya
     # cerrada no necesita esperar a confirmar un silencio que ya es evidente.
-    _FLUSH_IDLE_SECONDS = 4.0
+    _FLUSH_IDLE_SECONDS = 2.5
     _FLUSH_ACTIONABLE_SECONDS = 1.2
     _FLUSH_FAST_SECONDS = 0.65
     _ORPHAN_TTL_SECONDS = 7.0
