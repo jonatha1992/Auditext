@@ -15,6 +15,7 @@ Incluye modo de captura en vivo (loopback), historial local, resumen con Gemini
 - ✅ **Módulo Entrevista** con captura separada del entrevistador y tu micrófono, contexto conversacional y coach de fluidez
 - ✅ **Resolver y examen oral** con interpretación de preguntas incompletas, consignas sin signos y errores habituales del reconocimiento de voz
 - ✅ **Resumen opcional** con Gemini (online, bajo demanda)
+- ✅ **Diligencia de transcripción**: audios B-* con sidecar TXT, clasificación, sugerencias por reglas (Ollama local opcional), turnos A/B editables, reproducción lenta y Word A4
 - ✅ **Historial local** en SQLite con búsqueda y exportación
 - ✅ **Reproductor** de audio incorporado
 - ✅ **Mejoramiento de audio** (reducción de ruido, VAD, filtros)

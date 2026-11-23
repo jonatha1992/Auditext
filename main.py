@@ -87,6 +87,15 @@ def main():
             logger.warning("Icono no encontrado, se usa el icono por defecto.")
         widgets = crear_interfaz(ventana)
 
+        # Control remoto de licencia: opcional, sin CONTROL_SIGNING_SECRET no hace nada.
+        from dotenv import load_dotenv
+        from infrastructure.services.license_control import LicenseMonitor
+        from presentation.license_gate import make_blocker
+
+        load_dotenv()  # CONTROL_SIGNING_SECRET puede venir de .env
+        license_monitor = LicenseMonitor(ventana.after, make_blocker(ventana, widgets))
+        license_monitor.start()
+
         # Iniciar maximizada por defecto (pantalla completa con barra de tareas)
         try:
             ventana.state("zoomed")
@@ -95,6 +104,7 @@ def main():
 
         # Protocolo para cierre limpio de la ventana
         def on_closing():
+            license_monitor.stop()
             try:
                 from infrastructure.audio.reproductor import reproductor
                 reproductor.detener()

@@ -106,6 +106,15 @@ def crear_interfaz(ventana):
     )
     btn_toggle_sidebar.pack(side=tk.RIGHT)
 
+    # La vista Diligencia se crea recién al abrirla (arranque liviano).
+    diligencia_holder = []
+
+    def get_view_diligencia():
+        if not diligencia_holder:
+            from .diligencia_frame import DiligenciaFrame
+            diligencia_holder.append(DiligenciaFrame(right_content))
+        return diligencia_holder[0]
+
     # Navigation logic
     def switch_view(view_name):
         view_archivos.pack_forget()
@@ -114,6 +123,10 @@ def crear_interfaz(ventana):
         view_resolver.pack_forget()
         view_practica.pack_forget()
         view_microfono.pack_forget()
+        if diligencia_holder:
+            if view_name != "diligencia":
+                diligencia_holder[0].stop_playback()
+            diligencia_holder[0].pack_forget()
         view_historial.pack_forget()
         view_ajustes.pack_forget()
 
@@ -144,6 +157,7 @@ def crear_interfaz(ventana):
             "resolver": "#4DA3FF",
             "practica": "#A78BFA",
             "microfono": "#4EC98A",
+            "diligencia": "#F472B6",
             "historial": "#F6AD55",
             "ajustes": "#8A8F9E",
         }
@@ -170,6 +184,10 @@ def crear_interfaz(ventana):
         btn_microfono.configure(
             fg_color="transparent" if view_name != "microfono" else COLOR_PANEL,
             text_color=COLOR_TEXT_FG if view_name == "microfono" else nav_colors["microfono"],
+        )
+        btn_diligencia.configure(
+            fg_color="transparent" if view_name != "diligencia" else COLOR_PANEL,
+            text_color=COLOR_TEXT_FG if view_name == "diligencia" else nav_colors["diligencia"],
         )
         btn_historial.configure(
             fg_color="transparent" if view_name != "historial" else COLOR_PANEL,
@@ -199,6 +217,8 @@ def crear_interfaz(ventana):
         elif view_name == "microfono":
             view_microfono.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
             view_microfono.refresh_devices()
+        elif view_name == "diligencia":
+            get_view_diligencia().pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         elif view_name == "historial":
             view_historial.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
             view_historial.load_history()
@@ -254,6 +274,14 @@ def crear_interfaz(ventana):
     )
     btn_microfono.pack(fill=tk.X, padx=12, pady=4)
 
+    btn_diligencia = ctk.CTkButton(
+        sidebar_frame, text="📋   Diligencia", font=("Segoe UI Semibold", 13),
+        fg_color="transparent", text_color="#F472B6", hover_color=COLOR_PANEL_LIGHT,
+        anchor=tk.W, width=176, height=40, corner_radius=8,
+        command=lambda: switch_view("diligencia")
+    )
+    btn_diligencia.pack(fill=tk.X, padx=12, pady=4)
+
     btn_historial = ctk.CTkButton(
         sidebar_frame, text="📜   Historial", font=("Segoe UI Semibold", 13),
         fg_color="transparent", text_color="#F6AD55", hover_color=COLOR_PANEL_LIGHT,
@@ -273,6 +301,7 @@ def crear_interfaz(ventana):
     Tooltip(btn_entrevista, "Seguí la conversación y recibí ayuda para responder con fluidez.")
     Tooltip(btn_resolver, "Escuchá una pregunta y obtené una respuesta completa basada en tu material.")
     Tooltip(btn_microfono, "Probá señal, reproducción y transcripción antes de una sesión oral.")
+    Tooltip(btn_diligencia, "Clasificá audios B-*, sugerí con reglas/Ollama, corregí turnos A/B y exportá el informe Word.")
     Tooltip(btn_historial, "Revisá, buscá y exportá transcripciones guardadas anteriormente.")
     Tooltip(btn_ajustes, "Configuración de la app: base de datos, modelo, carpetas.")
 
@@ -295,6 +324,7 @@ def crear_interfaz(ventana):
             btn_resolver.configure(text="🧠", anchor=tk.CENTER, width=44)
             btn_practica.configure(text="🧑‍🏫", anchor=tk.CENTER, width=44)
             btn_microfono.configure(text="🎤", anchor=tk.CENTER, width=44)
+            btn_diligencia.configure(text="📋", anchor=tk.CENTER, width=44)
             btn_historial.configure(text="📜", anchor=tk.CENTER, width=44)
             btn_ajustes.configure(text="⚙", anchor=tk.CENTER, width=44)
             
@@ -304,6 +334,7 @@ def crear_interfaz(ventana):
             btn_resolver.pack_configure(padx=8)
             btn_practica.pack_configure(padx=8)
             btn_microfono.pack_configure(padx=8)
+            btn_diligencia.pack_configure(padx=8)
             btn_historial.pack_configure(padx=8)
             btn_ajustes.pack_configure(padx=8)
             
@@ -323,6 +354,7 @@ def crear_interfaz(ventana):
             btn_resolver.configure(text="🧠   Resolver", anchor=tk.W, width=176)
             btn_practica.configure(text="🧑‍🏫   Práctica oral", anchor=tk.W, width=176)
             btn_microfono.configure(text="🎤   Probar micrófono", anchor=tk.W, width=176)
+            btn_diligencia.configure(text="📋   Diligencia", anchor=tk.W, width=176)
             btn_historial.configure(text="📜   Historial", anchor=tk.W, width=176)
             btn_ajustes.configure(text="⚙   Ajustes", anchor=tk.W, width=176)
             
@@ -332,6 +364,7 @@ def crear_interfaz(ventana):
             btn_resolver.pack_configure(padx=12)
             btn_practica.pack_configure(padx=12)
             btn_microfono.pack_configure(padx=12)
+            btn_diligencia.pack_configure(padx=12)
             btn_historial.pack_configure(padx=12)
             btn_ajustes.pack_configure(padx=12)
             
@@ -1133,6 +1166,9 @@ def crear_interfaz(ventana):
         "live_frame": view_envivo,
         "interview_frame": view_entrevista,
         "microphone_test_frame": view_microfono,
+        "get_diligencia_frame": get_view_diligencia,
+        "switch_view": switch_view,
+        "nav_buttons": [btn_archivos, btn_envivo, btn_entrevista, btn_resolver, btn_practica, btn_microfono, btn_diligencia, btn_historial, btn_ajustes],
         "historial_frame": view_historial,
         "spinner": spinner,
         "frame_progress": frame_progress,
