@@ -42,6 +42,8 @@ Aplicación de escritorio offline-first para transcripción de audio con faster-
 - `tests/test_tts_stop.py`
 ## Cambios recientes
 
+- 2026-11-23: unificación de auditext-lite. Vista «Diligencia» (`presentation/views/diligencia_frame.py`, controlador `presentation/controllers/diligencia.py`, dominio `core/domain/diligencia.py`, `infrastructure/diligencia/{parser,report_docx}.py`), sugerencias reglas+Ollama (`infrastructure/services/call_analysis.py`), `infrastructure/audio/{telephone_preprocess,segment_playback}.py`, licencia remota opcional (`infrastructure/services/license_control.py`, `presentation/license_gate.py`). Todo con carga perezosa. 16 tests de entrevista fallaban ya antes (test_interview_answer_lang, test_interview_intent_rule).
+
 - b762a7b	2026-10-24	chore: add vscode settings and analysis docs
 - 4e204fb	2026-10-07	fix(repository): propagar excepciones al guardar y restringir matching por sufijo a prefijo numerico de timestamp
 - d2af4be	2026-09-23	Merge PR #10: AUD-1..AUD-5 Q&A history, NotebookLM profiles, coach outage, Live freeze, audio sources
