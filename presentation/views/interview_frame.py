@@ -253,9 +253,6 @@ class CandidateListener:
         self._generation += 1
         self._paused.clear()
 
-    def is_paused(self) -> bool:
-        return self._paused.is_set()
-
     def is_running(self) -> bool:
         return bool(self._thread and self._thread.is_alive())
 
@@ -2880,58 +2877,6 @@ class InterviewFrame(ctk.CTkFrame):
                 self.after_cancel(timer_id)
             except Exception:
                 pass
-
-    def _choice_dialog(
-        self,
-        *,
-        title: str,
-        message: str,
-        primary_text: str,
-        primary_command,
-        secondary_text: str | None = None,
-        secondary_command=None,
-    ):
-        dialog = ctk.CTkToplevel(self)
-        dialog.title(title)
-        dialog.geometry("480x230")
-        dialog.resizable(False, False)
-        dialog.configure(fg_color=BG)
-        dialog.transient(self.winfo_toplevel())
-        dialog.grab_set()
-        ctk.CTkLabel(
-            dialog, text=title, font=("Segoe UI Semibold", 18),
-            text_color=TEXT,
-        ).pack(anchor=tk.W, padx=24, pady=(22, 8))
-        ctk.CTkLabel(
-            dialog, text=message, font=("Segoe UI", 13),
-            text_color=MUTED, wraplength=430, justify=tk.LEFT,
-        ).pack(anchor=tk.W, padx=24)
-        actions = ctk.CTkFrame(dialog, fg_color="transparent")
-        actions.pack(fill=tk.X, padx=24, pady=(24, 22))
-
-        def choose(command):
-            try:
-                dialog.grab_release()
-            except Exception:
-                pass
-            dialog.destroy()
-            command()
-
-        if secondary_text and secondary_command:
-            ctk.CTkButton(
-                actions, text=secondary_text, height=40,
-                fg_color=PANEL_DARK, hover_color="#20212D",
-                border_color=BORDER, border_width=1,
-                command=lambda: choose(secondary_command),
-            ).pack(side=tk.LEFT)
-        primary = ctk.CTkButton(
-            actions, text=primary_text, height=40,
-            fg_color=ACCENT, hover_color=ACCENT_HOVER,
-            command=lambda: choose(primary_command),
-        )
-        primary.pack(side=tk.RIGHT)
-        primary.focus_set()
-        return dialog
 
     def _show_knowledge_check(self) -> None:
         # Antes abría un CTkToplevel con grab_set() acá: le robaba el foco al

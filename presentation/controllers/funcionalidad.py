@@ -281,42 +281,6 @@ def limpiar(text_area):
     text_area.delete("1.0", tk.END)
 
 
-def ajustar_texto_sencillo(texto, max_ancho=90):
-    palabras = texto.split()
-    lineas = []
-    linea_actual = []
-    longitud_actual = 0
-
-    for palabra in palabras:
-        if len(palabra) > max_ancho:
-            if linea_actual:
-                lineas.append(" ".join(linea_actual))
-            for i in range(0, len(palabra), max_ancho):
-                lineas.append(palabra[i: i + max_ancho])
-            linea_actual = []
-            longitud_actual = 0
-        elif longitud_actual + len(palabra) + (1 if linea_actual else 0) <= max_ancho:
-            linea_actual.append(palabra)
-            longitud_actual += len(palabra) + (1 if linea_actual else 0)
-        else:
-            lineas.append(" ".join(linea_actual))
-            linea_actual = [palabra]
-            longitud_actual = len(palabra)
-
-    if linea_actual:
-        lineas.append(" ".join(linea_actual))
-
-    if len(lineas) > 1 and len(lineas[-1]) < max_ancho // 2:
-        penultima = lineas[-2].split()
-        ultima = lineas[-1].split()
-        while penultima and len(" ".join(penultima + [ultima[0]])) <= max_ancho:
-            ultima.insert(0, penultima.pop())
-        lineas[-2] = " ".join(penultima)
-        lineas[-1] = " ".join(ultima)
-
-    return "\n".join(lineas)
-
-
 def contar_palabras_y_inaudibles(texto):
     palabras = texto.split()
     inaudibles = palabras.count("[inaudible]")

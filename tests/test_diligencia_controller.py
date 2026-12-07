@@ -73,7 +73,6 @@ def test_toggle_and_rename_speakers():
     DiligenciaController.set_speaker_names(value, "Ana", "Luis")
     assert value.turns[0].speaker == "B"
     assert (value.speaker_a, value.speaker_b) == ("Ana", "Luis")
-    assert DiligenciaController.merged_dialogue(value) == [("B", "hola")]
 
 
 def test_model_cache_is_lazy_and_reuses_instances():

@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 from typing import Callable, Protocol
 
-from core.domain.diligencia import DiligenceReport, ReportEvent, ReportHeader, Turn, merge_turns
+from core.domain.diligencia import DiligenceReport, ReportEvent, ReportHeader, Turn
 from infrastructure.diligencia.parser import load_audio_metadata
 from infrastructure.diligencia.report_docx import export_report
 
@@ -86,10 +86,6 @@ class DiligenciaController:
     def set_speaker_names(event: ReportEvent, a: str, b: str) -> None:
         event.speaker_a = a
         event.speaker_b = b
-
-    @staticmethod
-    def merged_dialogue(event: ReportEvent) -> list[tuple[str, str]]:
-        return merge_turns(event.turns)
 
     @staticmethod
     def export_diligence(header: ReportHeader, events: list[ReportEvent], destination: str | Path) -> Path:

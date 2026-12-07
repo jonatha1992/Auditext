@@ -306,9 +306,6 @@ class Transcriber:
         if self._live_session is not None:
             self._live_session.resume()
 
-    def is_paused(self) -> bool:
-        return self._paused.is_set()
-
     def add_candidate_turn(self, text: str) -> None:
         live = self._live_session
         if live is not None:

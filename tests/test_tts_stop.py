@@ -60,18 +60,6 @@ class TtsStopTests(unittest.TestCase):
             tts.speak_async("hola de nuevo", "es", on_done=done)
         done.assert_called_once_with()
 
-    def test_is_speaking_reflects_active_utterance(self):
-        states = []
-
-        def fake_speak_neural(text, language):
-            states.append(tts.is_speaking())
-
-        self.assertFalse(tts.is_speaking())
-        with mock.patch.object(tts, "_speak_neural", side_effect=fake_speak_neural):
-            tts.speak_async("hola", "es", on_done=None)
-        self.assertEqual(states, [True])
-        self.assertFalse(tts.is_speaking())
-
 
 class CancelledUtteranceIsolationTests(unittest.TestCase):
     """Un hilo cancelado no puede tocar el audio de la locución siguiente.

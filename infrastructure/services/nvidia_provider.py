@@ -264,11 +264,6 @@ def cooldown_for(kind: str) -> float:
     return _COOLDOWNS.get(kind, _COOLDOWN_DEFAULT)
 
 
-def is_retryable_error(exc: BaseException) -> bool:
-    """True when another key (or another try) can still succeed."""
-    return classify_error(exc) != PERMANENT
-
-
 # Un 400 de argumento no dice nada de la clave ni del endpoint: dice que el
 # request estaba mal armado. Rotar claves contra eso es tiempo tirado, porque
 # las diez fallan igual.

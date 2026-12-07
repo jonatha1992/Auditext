@@ -60,7 +60,6 @@ class _FakeFrame:
         self._pending_simulation_turn = None
         self._next_question_dialog = None
         self._next_question_after_id = None
-        self._choice_dialog = mock.Mock(name="_choice_dialog")
         self.next_question_button = _FakeButton()
         self.start_answer_button = _FakeButton()
         self.complete_answer_button = _FakeButton()
@@ -101,7 +100,6 @@ class KnowledgeCheckTests(unittest.TestCase):
 
         frame._show_knowledge_check()
 
-        frame._choice_dialog.assert_not_called()
         self.assertIsNone(frame._knowledge_dialog)
         self.assertIsNotNone(frame.status)
 

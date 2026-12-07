@@ -14,7 +14,7 @@ GUI de escritorio offline para transcripción de audio con faster-whisper.
 - **`infrastructure/`** — implementaciones:
   - `services/` — `onnx_transcriber.py` (faster-whisper), `summarizer.py` (Gemini), `interview_live.py` (Gemini Live), `gemini_keys.py` (rotación de APIs), `groq_provider.py` y `nvidia_provider.py` (respaldos del coach)
   - `repositories/` — `sqlite_repository.py`
-  - `audio/` — `reproductor.py` (pygame), `process_loopback.py`, `audio_preprocessor.py`
+  - `audio/` — `reproductor.py` (pygame), `process_loopback.py`
 - **`tests/`** — tests unitarios + smoke test de conectividad Live.
 - **`hooks/`** — `rthook_frozen.py` (PyInstaller runtime hook).
 

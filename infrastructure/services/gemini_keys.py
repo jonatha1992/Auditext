@@ -208,8 +208,3 @@ pool = KeyPool()
 
 def is_configured() -> bool:
     return pool.is_configured()
-
-
-def load_keys() -> list[str]:
-    pool.reload()
-    return list(pool._keys)

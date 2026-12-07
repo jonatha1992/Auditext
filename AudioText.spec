@@ -47,11 +47,6 @@ a = Analysis(
         "faster_whisper.vad",
         "faster_whisper.tokenizer",
         "av",
-        # Signal processing
-        "scipy",
-        "scipy.signal",
-        "scipy.ndimage",
-        "noisereduce",
 
         # Media
         "mutagen",

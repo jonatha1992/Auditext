@@ -195,9 +195,3 @@ def stop() -> None:
             _active_engine.stop()
     except Exception:
         pass
-
-
-def is_speaking() -> bool:
-    """True si hay una locución activa en este momento."""
-    with _state_lock:
-        return _speaking_count > 0

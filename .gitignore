@@ -95,3 +95,5 @@ data/audios/
 # Agent skill cache
 .atl/.skill-registry.cache.json
 .atl/skill-registry.md
+
+.tmp-ui-audit/
