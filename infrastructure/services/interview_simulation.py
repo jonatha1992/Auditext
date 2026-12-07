@@ -276,9 +276,8 @@ def _gemini_request(key: str, prompt: str, timeout_seconds: float) -> str:
 
     # `HttpOptions.timeout` va en MILISEGUNDOS (google-genai 2.15.0). Pasarle
     # segundos deja un techo de 12 ms y todo falla al instante.
-    client = genai.Client(
-        api_key=key,
-        http_options=types.HttpOptions(timeout=int(timeout_seconds * 1000)),
+    client = gemini_keys.new_client(
+        genai, types, key, int(timeout_seconds * 1000)
     )
     response = client.models.generate_content(
         model=DEFAULT_MODEL,

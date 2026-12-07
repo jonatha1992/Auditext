@@ -1140,7 +1140,7 @@ def _is_permanent_model_error(exc: BaseException) -> bool:
 def _get_client(genai, api_key: str):
     client = _client_cache.get(api_key)
     if client is None:
-        client = genai.Client(api_key=api_key)
+        client = gemini_keys.new_client(genai, None, api_key)
         _client_cache[api_key] = client
     return client
 
@@ -1700,7 +1700,7 @@ class InterviewLiveSession:
                         if reconnects
                         else f"Conectando Live ({gemini_keys.pool.current_label()})..."
                     )
-                    client = genai.Client(api_key=key)
+                    client = gemini_keys.new_client(genai, types, key)
                     config = self._live_config(types)
                     self._reconnect_requested = False
                     session_started = time.monotonic()

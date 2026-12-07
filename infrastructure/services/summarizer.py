@@ -215,12 +215,8 @@ def summarize(text: str, progress_cb=None) -> str:
         key = gemini_keys.pool.current()
         if not key:
             break
-        client = genai.Client(
-            api_key=key,
-            http_options=types.HttpOptions(
-                timeout=GEMINI_SUMMARY_TIMEOUT_MS,
-                retry_options=types.HttpRetryOptions(attempts=1),
-            ),
+        client = gemini_keys.new_client(
+            genai, types, key, GEMINI_SUMMARY_TIMEOUT_MS, single_attempt=True
         )
         key_quota_hit = False
         for model in models_to_try:

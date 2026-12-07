@@ -6,7 +6,7 @@ from unittest import mock
 import numpy as np
 import pytest
 
-from infrastructure.services import interview_live, groq_provider, nvidia_provider
+from infrastructure.services import interview_live, groq_provider, nvidia_provider, provider_keys
 from presentation.views.interview_frame import CandidateListener
 
 
@@ -36,7 +36,7 @@ def test_openai_stream_publishes_before_completion(provider):
     response = io.BytesIO(event('R: Una respuesta ') + event('clara.\nA: Ejemplo.') + b'data: [DONE]\n\n')
     response.__enter__ = lambda: response
     partials = []
-    with mock.patch.object(provider.urllib.request, 'urlopen', return_value=response) as request:
+    with mock.patch.object(provider_keys.urllib.request, 'urlopen', return_value=response) as request:
         text = provider._request('test-key', 'pregunta', 270, on_partial=partials.append)
     assert json.loads(request.call_args.args[0].data)['stream'] is True
     assert partials[0] == 'R: Una respuesta '

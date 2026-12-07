@@ -17,12 +17,10 @@ being written twice.
 
 from __future__ import annotations
 
-import json
 import os
 import time
-import urllib.error
-import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from typing import ClassVar
 
 from dotenv import load_dotenv
 
@@ -31,8 +29,12 @@ from infrastructure.services.nvidia_provider import (
     PERMANENT,
     SATURATION,
     classify_error,
-    collect_api_keys,
     cooldown_for,
+)
+from infrastructure.services.provider_keys import (
+    KeyPool,
+    chat_completion,
+    request_timeout_for as _request_timeout_for,
 )
 
 load_dotenv()
@@ -121,63 +123,10 @@ __all__ = [
 ]
 
 
-def _collect_keys() -> list[str]:
-    """Keys de Groq. La lógica vive en el colector canónico de nvidia_provider."""
-    return collect_api_keys("GROQ_API_KEY")
-
-
 @dataclass
-class GroqKeyPool:
-    _keys: list[str] = field(default_factory=_collect_keys)
-    _unavailable_until: dict[str, float] = field(default_factory=dict)
-
-    def reload(self) -> None:
-        self._keys = _collect_keys()
-        self._unavailable_until.clear()
-
-    def is_configured(self) -> bool:
-        return bool(self._keys)
-
-    def count(self) -> int:
-        return len(self._keys)
-
-    def available(self) -> list[str]:
-        now = time.monotonic()
-        self._unavailable_until = {
-            key: deadline
-            for key, deadline in self._unavailable_until.items()
-            if deadline > now
-        }
-        return [key for key in self._keys if key not in self._unavailable_until]
-
-    def seconds_until_available(self) -> float:
-        if not self._keys or self.available():
-            return 0.0
-        deadlines = [
-            self._unavailable_until[key]
-            for key in self._keys
-            if key in self._unavailable_until
-        ]
-        if not deadlines:
-            return 0.0
-        return max(0.0, min(deadlines) - time.monotonic())
-
-    def label(self, key: str | None = None) -> str:
-        total = self.count()
-        if key in self._keys:
-            return f"Groq {self._keys.index(key) + 1}/{total}"
-        return f"Groq 0/{total}"
-
-    def mark_unavailable(self, key: str, cooldown_seconds: float = 30.0) -> None:
-        self._unavailable_until[key] = time.monotonic() + cooldown_seconds
-        logger.warning(
-            "%s pausada %.0f segundos antes de reintentar",
-            self.label(key),
-            cooldown_seconds,
-        )
-
-    def clear_cooldown(self, key: str) -> None:
-        self._unavailable_until.pop(key, None)
+class GroqKeyPool(KeyPool):
+    name: ClassVar[str] = "Groq"
+    env_prefix: ClassVar[str] = "GROQ_API_KEY"
 
 
 pool = GroqKeyPool()
@@ -192,11 +141,8 @@ class GroqBudgetExceeded(GroqError):
 
 
 def request_timeout_for(max_tokens: int) -> float:
-    """Scale the socket timeout with the requested answer size."""
-    extra = max(0, max_tokens - 300) / 300.0 * 6.0
-    return min(
-        GROQ_MAX_REQUEST_TIMEOUT_SECONDS,
-        GROQ_REQUEST_TIMEOUT_SECONDS + extra,
+    return _request_timeout_for(
+        max_tokens, GROQ_REQUEST_TIMEOUT_SECONDS, GROQ_MAX_REQUEST_TIMEOUT_SECONDS
     )
 
 
@@ -266,44 +212,18 @@ def _request(
     }
     if _is_reasoning_model():
         payload_body["reasoning_effort"] = _REASONING_EFFORT
-    body = json.dumps(payload_body).encode("utf-8")
-    request = urllib.request.Request(
-        f"{GROQ_BASE_URL}/chat/completions",
-        data=body,
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-            # Groq sits behind Cloudflare, which answers 403 error 1010 to the
-            # default "Python-urllib/3.x" signature. Any ordinary UA passes.
-            "User-Agent": _USER_AGENT,
-        },
+    return chat_completion(
+        name="Groq",
+        error_cls=GroqError,
+        base_url=GROQ_BASE_URL,
+        key=key,
+        body=payload_body,
+        timeout=timeout or GROQ_REQUEST_TIMEOUT_SECONDS,
+        on_partial=on_partial,
+        # Groq sits behind Cloudflare, which answers 403 error 1010 to the
+        # default "Python-urllib/3.x" signature. Any ordinary UA passes.
+        extra_headers={"User-Agent": _USER_AGENT},
     )
-    try:
-        with urllib.request.urlopen(
-            request, timeout=timeout or GROQ_REQUEST_TIMEOUT_SECONDS
-        ) as response:
-            if on_partial is not None:
-                from infrastructure.services.openai_stream import read_stream
-                return read_stream(response, on_partial, timeout or GROQ_REQUEST_TIMEOUT_SECONDS)
-            payload = json.load(response)
-    except urllib.error.HTTPError as exc:
-        try:
-            detail = exc.read().decode("utf-8", "replace")[:500]
-        except Exception:
-            detail = str(exc)
-        raise GroqError(f"Groq HTTP {exc.code}: {detail}") from exc
-    except Exception as exc:
-        raise GroqError(f"Groq conexión: {exc}") from exc
-
-    try:
-        text = payload["choices"][0]["message"]["content"].strip()
-    except (KeyError, IndexError, TypeError, AttributeError) as exc:
-        raise GroqError("Groq devolvió una respuesta sin contenido") from exc
-    if not text:
-        raise GroqError("Groq devolvió una respuesta vacía")
-    return text
 
 
 def generate(

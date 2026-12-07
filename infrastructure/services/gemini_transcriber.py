@@ -115,12 +115,8 @@ def transcribe_file(
         key = gemini_keys.pool.current()
         if not key:
             break
-        client = genai.Client(
-            api_key=key,
-            http_options=types.HttpOptions(
-                timeout=GEMINI_TRANSCRIBE_TIMEOUT_MS,
-                retry_options=types.HttpRetryOptions(attempts=1),
-            ),
+        client = gemini_keys.new_client(
+            genai, types, key, GEMINI_TRANSCRIBE_TIMEOUT_MS, single_attempt=True
         )
         try:
             if use_inline:

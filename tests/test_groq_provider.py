@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest import mock
 
-from infrastructure.services import groq_provider, interview_live, nvidia_provider
+from infrastructure.services import groq_provider, interview_live, nvidia_provider, provider_keys
 
 _SATURATION_503 = 'Groq HTTP 503: {"error":{"message":"over capacity"}}'
 
@@ -363,7 +363,7 @@ class GroqReasoningEffortTests(unittest.TestCase):
         with (
             mock.patch.object(groq_provider, "GROQ_MODEL", model),
             mock.patch.object(
-                groq_provider.urllib.request, "urlopen", side_effect=fake_urlopen
+                provider_keys.urllib.request, "urlopen", side_effect=fake_urlopen
             ),
         ):
             groq_provider._request("gsk-one", "pregunta", 700)
