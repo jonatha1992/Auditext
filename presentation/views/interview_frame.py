@@ -196,7 +196,6 @@ def _new_transcript_suffix(previous: str, current: str) -> str:
 
 
 class CandidateListener:
-    """Transcribe the candidate microphone locally and preserve speaker identity."""
 
     def __init__(self, on_text, on_status, on_audio=None):
         self._on_text = on_text
@@ -206,11 +205,12 @@ class CandidateListener:
         self._paused = threading.Event()
         self._thread: threading.Thread | None = None
         self._transcribe_thread: threading.Thread | None = None
-        self._audio_queue: queue.Queue[np.ndarray] = queue.Queue(maxsize=12)
+        self._audio_queue: queue.Queue[tuple[int, np.ndarray]] = queue.Queue(maxsize=12)
         self._transcribing = threading.Event()
         self._capture_lock = threading.Lock()
         self._capture_chunks: list[np.ndarray] = []
         self._language: str | None = None
+        self._generation = 0
 
     def start(
         self, microphone_name: str | None, language: str | None = None
@@ -250,6 +250,7 @@ class CandidateListener:
             self._queue_pending_audio()
 
     def resume(self) -> None:
+        self._generation += 1
         self._paused.clear()
 
     def is_paused(self) -> bool:
@@ -262,13 +263,13 @@ class CandidateListener:
         if not audio.size or float(np.abs(audio).mean()) < 0.001:
             return
         try:
-            self._audio_queue.put_nowait(audio.copy())
+            self._audio_queue.put_nowait((self._generation, audio.copy()))
         except queue.Full:
             logger.warning("Candidate transcription queue full; preserving newest audio")
             try:
                 self._audio_queue.get_nowait()
                 self._audio_queue.task_done()
-                self._audio_queue.put_nowait(audio.copy())
+                self._audio_queue.put_nowait((self._generation, audio.copy()))
             except queue.Empty:
                 pass
 
@@ -298,7 +299,7 @@ class CandidateListener:
             service.get_model()
             while not self._stop.is_set() or not self._audio_queue.empty():
                 try:
-                    audio = self._audio_queue.get(timeout=0.2)
+                    generation, audio = self._audio_queue.get(timeout=0.2)
                 except queue.Empty:
                     continue
                 self._transcribing.set()
@@ -310,10 +311,9 @@ class CandidateListener:
                         str(text).strip() for text in texts if str(text).strip()
                     )
                     suffix = _new_transcript_suffix(previous, clean)
-                    if suffix:
+                    if suffix and generation == self._generation:
                         self._on_text(suffix)
-                    if clean:
-                        previous = clean
+                    previous = clean if generation == self._generation else ""
                 finally:
                     self._transcribing.clear()
                     self._audio_queue.task_done()
@@ -354,10 +354,10 @@ class CandidateListener:
                     self._on_audio(mono)
                 with self._capture_lock:
                     self._capture_chunks.append(mono)
-                    if len(self._capture_chunks) < 8:
+                    if len(self._capture_chunks) < 3:
                         return
                     audio = np.concatenate(self._capture_chunks)
-                    self._capture_chunks = self._capture_chunks[-2:]
+                    self._capture_chunks = self._capture_chunks[-1:]
                 level = float(np.abs(audio).mean())
                 if level < 0.001:
                     now = time.monotonic()

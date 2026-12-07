@@ -382,7 +382,7 @@ class CoachReviewRegressionTests(unittest.TestCase):
         self.enterContext(mock.patch.object(interview_live, "_get_client", return_value=self.client))
         self.enterContext(mock.patch.object(interview_live, "has_fallback_provider", return_value=True))
 
-    def test_fallback_providers_get_full_budget_after_gemini_overspends(self):
+    def test_fallback_providers_share_bounded_budget_after_gemini_overspends(self):
         def stalled_stream(**kwargs):
             self.now = 119.0
             yield SimpleNamespace(text="not an assist")
@@ -402,10 +402,8 @@ class CoachReviewRegressionTests(unittest.TestCase):
         self.client.models.generate_content_stream.assert_called_once()
         for provider in (groq, nvidia):
             provider.generate.assert_called_once()
-            self.assertEqual(
-                provider.generate.call_args.kwargs["budget_seconds"],
-                interview_live._NVIDIA_TURN_BUDGET_SECONDS,
-            )
+            self.assertGreater(provider.generate.call_args.kwargs["budget_seconds"], 0)
+            self.assertLessEqual(provider.generate.call_args.kwargs["budget_seconds"], 3)
         self.assertEqual(result.provider, "NVIDIA")
 
     def test_transient_model_and_quota_model_do_not_exhaust_any_keys(self):

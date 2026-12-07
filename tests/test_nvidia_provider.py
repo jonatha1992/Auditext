@@ -185,6 +185,8 @@ class NvidiaProviderTests(unittest.TestCase):
             mock.patch.object(groq_provider, "is_configured", return_value=False),
             mock.patch.object(interview_live.gemini_keys.pool, "available", return_value=[]),
             mock.patch.object(interview_live.nvidia_provider, "is_configured", return_value=True),
+            mock.patch.object(interview_live.coach_runtime, "PROVIDER_SECONDS", 55),
+            mock.patch.object(interview_live.coach_runtime, "TURN_SECONDS", 60),
             mock.patch.object(
                 interview_live.nvidia_provider,
                 "generate",

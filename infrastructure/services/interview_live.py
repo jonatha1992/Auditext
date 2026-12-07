@@ -23,6 +23,7 @@ from typing import Callable
 import numpy as np
 
 from config import logger
+from infrastructure.services import coach_runtime
 from infrastructure.services import gemini_keys, latency_log, nvidia_provider
 
 LIVE_MODELS = [
@@ -389,28 +390,19 @@ def _nvidia_token_budget(mode: str) -> int:
     return 700 if mode in _LONG_FORM_MODES else 270
 
 
-def _generate_nvidia_assist(prompt: str, mode: str, provider=None) -> InterviewAssist | None:
-    """Generate once, then repair output that is present but too shallow.
-
-    The repair is opportunistic: it runs only if the shared turn budget still
-    allows a full second generation, and a failing repair never discards the
-    answer we already have — losing a short answer to a repair timeout is
-    strictly worse than showing the short answer.
-
-    `provider` is any module exposing ``generate(prompt, max_tokens=...,
-    budget_seconds=...)`` — NVIDIA and Groq speak the same OpenAI-compatible
-    contract, so the repair logic is shared instead of duplicated.
-    """
+def _generate_nvidia_assist(prompt: str, mode: str, provider=None, on_partial=None) -> InterviewAssist | None:
+    """Repair a shallow answer only within the shared remaining budget."""
     provider = provider or nvidia_provider
-    # Each fallback provider starts with its full budget, independently of any
-    # Gemini deadline overshoot (or time spent on an earlier fallback provider).
-    deadline = time.monotonic() + _NVIDIA_TURN_BUDGET_SECONDS
+
+    budget = min(_NVIDIA_TURN_BUDGET_SECONDS, coach_runtime.remaining(_NVIDIA_TURN_BUDGET_SECONDS))
+    deadline = time.monotonic() + budget
     max_tokens = _nvidia_token_budget(mode)
     assist = parse_assist(
         provider.generate(
             prompt,
             max_tokens=max_tokens,
-            budget_seconds=_NVIDIA_TURN_BUDGET_SECONDS,
+            budget_seconds=budget,
+            **({"on_partial": on_partial} if on_partial is not None else {}),
         )
     )
     if assist is None or _has_required_answers(assist, mode):
@@ -503,7 +495,7 @@ def has_fallback_provider() -> bool:
     return bool(_fallback_providers())
 
 
-def _fallback_assist(prompt: str, mode: str, origen: str) -> InterviewAssist | None:
+def _fallback_assist(prompt: str, mode: str, origen: str, on_partial=None) -> InterviewAssist | None:
     """Walk the fallback chain, journaling failures instead of swallowing them."""
     from core.errors import record
 
@@ -514,10 +506,13 @@ def _fallback_assist(prompt: str, mode: str, origen: str) -> InterviewAssist | N
     reason = ""
     last_exc: BaseException | None = None
     for name, provider in chain:
+        if coach_runtime.failed(name):
+            continue
         try:
-            assist = _generate_nvidia_assist(prompt, mode, provider)
+            assist = coach_runtime.provider_call(name, lambda on_partial: _generate_nvidia_assist(prompt, mode, provider, on_partial), on_partial=on_partial)
         except Exception as exc:
             last_exc = exc
+            coach_runtime.disable(name)
             reason = _provider_reason(name, exc)
             record(
                 f"coach.{name.lower()}.{origen}",
@@ -532,7 +527,7 @@ def _fallback_assist(prompt: str, mode: str, origen: str) -> InterviewAssist | N
             return assist
     if last_exc is not None:
         raise CoachUnavailable(reason) from last_exc
-    return None
+    raise CoachUnavailable("Proveedores deshabilitados en esta sesión")
 
 
 def float32_to_pcm16(audio: np.ndarray) -> bytes:
@@ -1194,22 +1189,11 @@ def _coach_config(
     return types.GenerateContentConfig(**kwargs)
 
 
-def _stream_coach(
+def _stream_coach_impl(
     client, model: str, prompt: str, config, on_partial, deadline: float | None = None,
     on_text: Callable[[str], None] | None = None,
 ) -> str:
-    """Consume a streaming coach response, emitting partial answers as they grow.
-
-    Returns the full text. `on_text` retains accumulated text for recovery if
-    iteration fails before the stream can return it.
-
-    The answer occupies a single line, so waiting for that line to close would
-    mean waiting for the whole generation — measured at 1221 ms to first token
-    against 5254 ms to completion, i.e. four seconds thrown away. So the first
-    line (R) is emitted while it grows, cut at word boundaries to avoid
-    rendering half a word. Later lines are only emitted once closed: a partial
-    question gloss is not worth the churn.
-    """
+    """Emit useful answer fragments before generation completes."""
     buffer = ""
     emitted = ""
     first_token_at: float | None = None
@@ -1218,9 +1202,7 @@ def _stream_coach(
     for chunk in client.models.generate_content_stream(
         model=model, contents=prompt, config=config
     ):
-        # The deadline stops new attempts and is checked between chunks. One
-        # in-flight read can overshoot it by up to the per-request timeout;
-        # fallback providers therefore receive independent, full budgets.
+
         if deadline is not None and time.monotonic() >= deadline:
             raise TimeoutError("Gemini coach turn timed out")
         piece = getattr(chunk, "text", None) or ""
@@ -1258,6 +1240,20 @@ def _stream_coach(
     return buffer
 
 
+def _fallback_partial(callback):
+    def publish(text):
+        assist = parse_assist_lines(text, partial=True)
+        if callback and assist:
+            callback(assist)
+    return publish
+
+
+def _stream_coach(client, model, prompt, config, on_partial, deadline=None, on_text=None):
+    return coach_runtime.provider_call("Gemini", lambda on_partial: _stream_coach_impl(
+        client, model, prompt, config, on_partial, deadline, on_text), on_partial)
+
+
+@coach_runtime.turn_deadline
 def coach_assist(
     context: str,
     utterance: str,
@@ -1313,14 +1309,14 @@ def coach_assist(
         )
     models = []
     for m in COACH_MODELS:
-        if m and m not in models and m not in _broken_models:
+        if m and m not in models and m not in _broken_models and not coach_runtime.failed("Gemini"):
             models.append(m)
     if not models:
         # Permanent 400/404 failures must stay disabled for this process.
         # Retrying every dead model before each NVIDIA request creates the
         # appearance that the app froze.
         if has_fallback_provider():
-            return _fallback_assist(prompt, mode, "modelos_agotados")
+            return _fallback_assist(prompt, mode, "modelos_agotados", _fallback_partial(on_partial))
         raise CoachUnavailable(
             "Todos los modelos Gemini fallaron y no hay respaldo configurado"
         )
@@ -1332,7 +1328,7 @@ def coach_assist(
         if k not in keys:
             keys.append(k)
     if not keys and has_fallback_provider():
-        return _fallback_assist(prompt, mode, "sin_claves_gemini")
+        return _fallback_assist(prompt, mode, "sin_claves_gemini", _fallback_partial(on_partial))
     if not keys:
         raise CoachUnavailable(
             "Sin claves Gemini disponibles y sin respaldo configurado"
@@ -1375,8 +1371,8 @@ def coach_assist(
             if deadline is None:
                 deadline = now + COACH_GEMINI_BUDGET_SECONDS
             remaining = deadline - now
-            # Gemini rejects deadlines below 10 seconds instead of attempting
-            # the request. Fallback providers start with their own full budget.
+            # Gemini requires a 10 s socket timeout; the outer worker enforces
+            # the shorter provider/turn deadline without waiting for that socket.
             if remaining < _COACH_MIN_REQUEST_SECONDS:
                 last_exc = TimeoutError("Gemini coach budget below minimum request timeout")
                 budget_exhausted = True
@@ -1469,6 +1465,7 @@ def coach_assist(
             # A transiently skipped model may recover next turn; its absence
             # is not evidence that this key has exhausted every model's quota.
             gemini_keys.pool.mark_exhausted(key)
+    coach_runtime.disable("Gemini")
     if has_fallback_provider():
         logger.warning("Gemini coach unavailable; trying fallback providers")
         try:
@@ -1477,7 +1474,7 @@ def coach_assist(
                 if last_exc and gemini_keys.pool.is_quota_error(last_exc)
                 else "respaldo_error"
             )
-            assist = _fallback_assist(prompt, mode, reason)
+            assist = _fallback_assist(prompt, mode, reason, _fallback_partial(on_partial))
             if assist is not None:
                 return assist
         except CoachUnavailable:
@@ -1507,6 +1504,7 @@ class InterviewLiveSession:
         mode: str = DEFAULT_ASSIST_MODE,
         answer_lang: str = DEFAULT_ANSWER_LANG,
     ):
+        self._coach_session = coach_runtime.CoachSession()
         self._context = (context or "").strip() or "(sin contexto del candidato)"
         self._mode = mode if mode in _MODE_INSTRUCTIONS else DEFAULT_ASSIST_MODE
         self._answer_lang = resolve_answer_lang(self._mode, answer_lang)
@@ -2160,6 +2158,7 @@ class InterviewLiveSession:
                 self._answer_lang,
                 self._emit_assist,
                 intent,
+                session=self._coach_session,
             )
             if assist:
                 self._emit_assist(assist)

@@ -328,6 +328,7 @@ def _request(
     history: list[dict] | None = None,
     system: str | None = None,
     timeout: float | None = None,
+    on_partial=None,
 ) -> str:
     messages: list[dict] = [{"role": "system", "content": system or _DEFAULT_SYSTEM}]
     # Prior turns go between the system prompt and the new question so the model
@@ -342,7 +343,7 @@ def _request(
             "temperature": 0.2,
             "max_tokens": max_tokens,
             "reasoning_budget": 0,
-            "stream": False,
+            "stream": on_partial is not None,
         }
     ).encode("utf-8")
     request = urllib.request.Request(
@@ -359,6 +360,9 @@ def _request(
         with urllib.request.urlopen(
             request, timeout=timeout or NVIDIA_REQUEST_TIMEOUT_SECONDS
         ) as response:
+            if on_partial is not None:
+                from infrastructure.services.openai_stream import read_stream
+                return read_stream(response, on_partial, timeout or NVIDIA_REQUEST_TIMEOUT_SECONDS)
             payload = json.load(response)
     except urllib.error.HTTPError as exc:
         try:
@@ -385,6 +389,7 @@ def generate(
     history: list[dict] | None = None,
     system: str | None = None,
     budget_seconds: float | None = None,
+    on_partial=None,
 ) -> str:
     """Generate text, rotating through every configured NVIDIA key.
 
@@ -398,6 +403,7 @@ def generate(
     budget = budget_seconds if budget_seconds is not None else NVIDIA_TOTAL_BUDGET_SECONDS
     deadline = time.monotonic() + budget
     base_timeout = request_timeout_for(max_tokens)
+    min_attempt = 0.05 if on_partial is not None else _MIN_ATTEMPT_SECONDS
 
     last_exc: BaseException | None = None
     attempts = 0
@@ -405,7 +411,7 @@ def generate(
 
     while True:
         remaining = deadline - time.monotonic()
-        if remaining < _MIN_ATTEMPT_SECONDS:
+        if remaining < min_attempt:
             break
 
         keys = pool.available()
@@ -421,7 +427,7 @@ def generate(
         progressed = False
         for key in keys:
             remaining = deadline - time.monotonic()
-            if remaining < _MIN_ATTEMPT_SECONDS:
+            if remaining < min_attempt:
                 break
             progressed = True
             attempts += 1
@@ -434,6 +440,7 @@ def generate(
                     history,
                     system,
                     timeout=min(base_timeout, remaining),
+                    **({"on_partial": on_partial} if on_partial is not None else {}),
                 )
                 pool.clear_cooldown(key)
                 logger.info(
@@ -467,7 +474,7 @@ def generate(
         if not saturated_only:
             break
         remaining = deadline - time.monotonic()
-        if remaining < _MIN_ATTEMPT_SECONDS + _SATURATION_BACKOFF_SECONDS:
+        if remaining < min_attempt + _SATURATION_BACKOFF_SECONDS:
             break
         time.sleep(_SATURATION_BACKOFF_SECONDS)
 

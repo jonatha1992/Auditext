@@ -33,7 +33,12 @@ def _prompt_for(**kwargs) -> str:
     recorder = _Recorder()
     client = mock.MagicMock()
     client.models.generate_content_stream.side_effect = recorder
-    with mock.patch.object(interview_live, "_get_client", return_value=client):
+    with (
+        mock.patch.object(interview_live, "_get_client", return_value=client),
+        mock.patch.object(interview_live.gemini_keys.pool, "available", return_value=["k"]),
+        mock.patch.object(interview_live, "_broken_models", set()),
+        mock.patch.object(interview_live, "_fallback_providers", return_value=[]),
+    ):
         with contextlib.suppress(interview_live.CoachUnavailable):
             coach_assist(
                 "temario",

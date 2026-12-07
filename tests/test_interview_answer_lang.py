@@ -38,7 +38,12 @@ def _prompt_for(lang: str | None, *, mode: str = "entrevista", utterance: str = 
     client.models.generate_content_stream.side_effect = recorder
 
     kwargs = {} if lang is None else {"answer_lang": lang}
-    with mock.patch.object(interview_live, "_get_client", return_value=client):
+    with (
+        mock.patch.object(interview_live, "_get_client", return_value=client),
+        mock.patch.object(interview_live.gemini_keys.pool, "available", return_value=["k"]),
+        mock.patch.object(interview_live, "_broken_models", set()),
+        mock.patch.object(interview_live, "_fallback_providers", return_value=[]),
+    ):
         # Every model fails here by design, so the coach now reports that no
         # provider answered instead of returning None. Only the prompt matters.
         with contextlib.suppress(interview_live.CoachUnavailable):

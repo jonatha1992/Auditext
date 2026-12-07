@@ -5,7 +5,7 @@ import logging
 # Limit ctranslate2 / OpenMP threads so the Tkinter event loop keeps
 # enough CPU headroom to stay responsive during heavy transcription.
 _cpu_count = os.cpu_count() or 4
-_model_threads = max(2, int(_cpu_count * 0.75))
+_model_threads = max(1, int(os.getenv("WHISPER_CPU_THREADS", "2")))
 os.environ.setdefault("OMP_NUM_THREADS", str(_model_threads))
 os.environ.setdefault("CT2_INTER_THREADS", "1")
 os.environ.setdefault("CT2_INTRA_THREADS", str(_model_threads))
@@ -116,7 +116,7 @@ def report_error(context, exc, user_msg=None):
 repository = None
 transcription_service = None
 DB_PATH = os.path.join(base_dir, "auditext.db")
-MODEL_SIZE = "small"
+MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "small")
 SAMPLE_RATE = 16000
 
 # Variables globales
