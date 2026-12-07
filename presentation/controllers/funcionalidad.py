@@ -12,7 +12,7 @@ from tkinter import filedialog
 
 from presentation.views.app_dialog import ask_yes_no_cancel, show_error, show_info, show_warning
 
-from mutagen import File
+from mutagen import File, MutagenError
 
 import config
 from config import (
@@ -202,7 +202,7 @@ def obtener_duracion_audio(ruta_archivo):
         audio = File(ruta_archivo)
         if audio is not None:
             return int(audio.info.length)
-    except Exception:
+    except (MutagenError, OSError):
         pass
 
     if ruta_archivo.lower().endswith(".wav"):
@@ -212,7 +212,7 @@ def obtener_duracion_audio(ruta_archivo):
                 rate = f.getframerate()
                 duration = frames / float(rate)
                 return int(duration)
-        except Exception:
+        except (wave.Error, OSError, EOFError, ZeroDivisionError):
             pass
 
     return 0
@@ -324,8 +324,8 @@ def text_to_srt(text: str) -> str:
                 end_srt = parse_time_to_srt(end_str)
                 srt_parts.append(f"{index}\n{start_srt} --> {end_srt}\n{content}\n")
                 index += 1
-            except Exception:
-                pass
+            except ValueError:
+                logger.debug("Línea de tiempo inválida para SRT: %r", start_str)
     return "\n".join(srt_parts)
 
 def text_to_vtt(text: str) -> str:
@@ -343,8 +343,8 @@ def text_to_vtt(text: str) -> str:
                 start_vtt = parse_time_to_vtt(start_str)
                 end_vtt = parse_time_to_vtt(end_str)
                 vtt_parts.append(f"\n{start_vtt} --> {end_vtt}\n{content}\n")
-            except Exception:
-                pass
+            except ValueError:
+                logger.debug("Línea de tiempo inválida para VTT: %r", start_str)
     return "\n".join(vtt_parts)
 
 def exportar_transcripcion(transcripcion_resultado):

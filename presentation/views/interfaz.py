@@ -5,7 +5,7 @@ import threading
 from infrastructure.services import summarizer
 from presentation.controllers.funcionalidad import *
 from infrastructure.audio.reproductor import *
-from config import idiomas
+from config import idiomas, logger
 from .live_frame import LiveFrame
 from .interview_frame import InterviewFrame
 from .practice_frame import PracticeFrame
@@ -519,13 +519,13 @@ def crear_interfaz(ventana):
             label_palabras.configure(text=f"{words} palabras")
             if event:
                 text_area._textbox.edit_modified(False)
-        except Exception:
+        except tk.TclError:
             pass
 
     text_area.bind("<KeyRelease>", update_word_count)
     try:
         text_area._textbox.bind("<<Modified>>", update_word_count)
-    except Exception:
+    except tk.TclError:
         pass
 
     # Options Card
@@ -1014,8 +1014,8 @@ def crear_interfaz(ventana):
     def abrir_web(event=None):
         try:
             webbrowser.open_new("https://tecnofuision-it.web.app/")
-        except Exception:
-            pass
+        except webbrowser.Error:
+            logger.warning("No se pudo abrir el sitio web", exc_info=True)
 
     label_creditos = ctk.CTkLabel(
         frame_creditos,

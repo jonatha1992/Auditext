@@ -14,5 +14,5 @@ if getattr(sys, "frozen", False):
     try:
         import torch
         torch.hub.set_dir(os.path.join(_base, "torch_hub"))
-    except Exception:
+    except (ImportError, OSError):
         pass

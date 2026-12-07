@@ -29,7 +29,7 @@ from ctypes import POINTER, byref, c_uint32, c_uint64, c_void_p, c_int, c_float
 from ctypes.wintypes import DWORD, HANDLE, WORD
 
 import numpy as np
-from comtypes import GUID, COMMETHOD, HRESULT, IUnknown, COMObject
+from comtypes import COMError, GUID, COMMETHOD, HRESULT, IUnknown, COMObject
 
 # --- WASAPI / Process Loopback constants ------------------------------------
 
@@ -330,14 +330,14 @@ class ProcessLoopbackRecorder:
         try:
             if self._client is not None:
                 self._client.Stop()
-        except Exception:
+        except (OSError, COMError):
             pass
         self._client = None
         self._capture = None
         if getattr(self, "_com_owner", False):
             try:
                 ctypes.windll.ole32.CoUninitialize()
-            except Exception:
+            except OSError:
                 pass
 
     # internals ------------------------------------------------------------

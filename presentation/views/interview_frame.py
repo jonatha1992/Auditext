@@ -401,7 +401,7 @@ class CandidateListener:
             if com_initialized:
                 try:
                     ctypes.windll.ole32.CoUninitialize()
-                except Exception:
+                except OSError:
                     pass
 
     def _capture_with_sounddevice(
@@ -1769,7 +1769,7 @@ class InterviewFrame(ctk.CTkFrame):
             for name, pid in process_loopback.list_audio_apps():
                 self._source_map[f"💻  App: {name} (PID {pid})"] = ("app", pid)
         except Exception:
-            pass
+            logger.warning("No se pudo listar las apps con audio", exc_info=True)
         self.source_combo.configure(values=list(self._source_map))
         if selected in self._source_map:
             self.source_var.set(selected)
@@ -2875,7 +2875,7 @@ class InterviewFrame(ctk.CTkFrame):
         if timer_id is not None:
             try:
                 self.after_cancel(timer_id)
-            except Exception:
+            except tk.TclError:
                 pass
 
     def _show_knowledge_check(self) -> None:
@@ -2903,7 +2903,7 @@ class InterviewFrame(ctk.CTkFrame):
             try:
                 dialog.grab_release()
                 dialog.destroy()
-            except Exception:
+            except tk.TclError:
                 pass
 
     def _cancel_next_question_timer(self) -> None:
@@ -2912,7 +2912,7 @@ class InterviewFrame(ctk.CTkFrame):
         if timer_id is not None:
             try:
                 self.after_cancel(timer_id)
-            except Exception:
+            except tk.TclError:
                 pass
 
     def _show_next_question_dialog(self) -> None:
@@ -2942,7 +2942,7 @@ class InterviewFrame(ctk.CTkFrame):
         try:
             self.next_question_button.configure(state="disabled")
             self.next_question_button.pack_forget()
-        except Exception:
+        except tk.TclError:
             pass
         # _present_simulation_question vacía _pending_simulation_turn como
         # primer paso, así que una segunda llamada (timer después del click,
@@ -3158,7 +3158,7 @@ class InterviewFrame(ctk.CTkFrame):
         try:
             if int(str(box.index("end-1c")).split(".")[0]) > self._BOX_MAX_LINES:
                 box.delete("1.0", f"{self._BOX_TRIM_LINES}.0")
-        except Exception:
+        except (ValueError, tk.TclError):
             pass
         box.see(tk.END)
         if role == "candidate":
@@ -3510,7 +3510,7 @@ class InterviewFrame(ctk.CTkFrame):
         if temp:
             try:
                 Path(temp).unlink(missing_ok=True)
-            except Exception:
+            except OSError:
                 pass
         self.reset_session()
 
@@ -3525,14 +3525,14 @@ class InterviewFrame(ctk.CTkFrame):
         try:
             self.next_question_button.configure(state="disabled")
             self.next_question_button.pack_forget()
-        except Exception:
+        except tk.TclError:
             pass
         for dialog_name in ("_knowledge_dialog", "_next_question_dialog"):
             dialog = getattr(self, dialog_name, None)
             if dialog is not None:
                 try:
                     dialog.destroy()
-                except Exception:
+                except tk.TclError:
                     pass
                 setattr(self, dialog_name, None)
         self._close_history_window()

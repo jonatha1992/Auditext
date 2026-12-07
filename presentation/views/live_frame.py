@@ -734,7 +734,7 @@ class LiveFrame(ctk.CTkFrame):
             try:
                 if target_txt != self.worker.current_transcript_path:
                     os.remove(self.worker.current_transcript_path)
-            except Exception:
+            except OSError:
                 pass
             self.worker.current_transcript_path = target_txt
 

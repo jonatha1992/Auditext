@@ -406,7 +406,7 @@ class Transcriber:
                 import ctypes
                 try:
                     ctypes.windll.ole32.CoUninitialize()
-                except Exception:
+                except OSError:
                     pass
 
     def _capture_google_stt(self):
@@ -469,7 +469,7 @@ class Transcriber:
                     self._stop.wait()
                     try:
                         proc.terminate()
-                    except Exception:
+                    except OSError:
                         pass
                 threading.Thread(target=_killer, daemon=True).start()
 
@@ -557,7 +557,7 @@ class Transcriber:
                     self.last_bands = self.last_bands[1:] + [val]
                     self.playhead_index = num_bars - 1
         except Exception:
-            pass
+            logger.debug("Fallo al calcular las barras de audio", exc_info=True)
 
     def _capture_system(self, block):
         sub_block = int(SAMPLE_RATE * 0.05)
@@ -826,7 +826,7 @@ class Transcriber:
                 try:
                     self._live_session.stop()
                 except Exception:
-                    pass
+                    logger.warning("Fallo al detener la sesión en vivo", exc_info=True)
                 self._live_session = None
             if self._log_file:
                 self._log_file.close()
@@ -834,7 +834,7 @@ class Transcriber:
             if self._wav_file:
                 try:
                     self._wav_file.close()
-                except Exception:
+                except (OSError, wave.Error):
                     pass
                 self._wav_file = None
 

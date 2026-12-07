@@ -36,7 +36,7 @@ class Tooltip:
         if self._after_id:
             try:
                 self._widget.after_cancel(self._after_id)
-            except Exception:
+            except tk.TclError:
                 pass
             self._after_id = None
         self._hide()
@@ -98,6 +98,6 @@ class Tooltip:
         if self._tip_win:
             try:
                 self._tip_win.destroy()
-            except Exception:
+            except tk.TclError:
                 pass
             self._tip_win = None

@@ -1567,7 +1567,7 @@ class InterviewLiveSession:
             def _poison():
                 try:
                     q.put_nowait(None)
-                except Exception:
+                except asyncio.QueueFull:
                     pass
             loop.call_soon_threadsafe(_poison)
         if self._thread:
@@ -1619,7 +1619,7 @@ class InterviewLiveSession:
                     pass
                 try:
                     q.put_nowait(pcm)
-                except Exception:
+                except asyncio.QueueFull:
                     pass
 
         loop.call_soon_threadsafe(_put)
@@ -1649,11 +1649,11 @@ class InterviewLiveSession:
                 if task is not None and not task.done():
                     task.cancel()
                     loop.run_until_complete(asyncio.gather(task, return_exceptions=True))
-            except Exception:
+            except RuntimeError:
                 pass
             try:
                 loop.close()
-            except Exception:
+            except RuntimeError:
                 pass
             self._loop = None
             self._audio_q = None
@@ -1828,7 +1828,7 @@ class InterviewLiveSession:
             try:
                 q.get_nowait()
                 q.put_nowait(None)
-            except Exception:
+            except (asyncio.QueueEmpty, asyncio.QueueFull):
                 pass
 
     async def _session_loop(self, session, types) -> None:

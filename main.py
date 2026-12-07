@@ -108,18 +108,18 @@ def main():
             try:
                 from infrastructure.audio.reproductor import reproductor
                 reproductor.detener()
-            except Exception:
+            except pygame.error:
                 pass
             try:
                 if widgets and "live_frame" in widgets:
                     widgets["live_frame"].stop_worker()
             except Exception:
-                pass
+                logger.warning("Fallo al detener el worker en vivo", exc_info=True)
             try:
                 if widgets and "interview_frame" in widgets:
                     widgets["interview_frame"].stop_session()
             except Exception:
-                pass
+                logger.warning("Fallo al detener la sesión de entrevista", exc_info=True)
             ventana.destroy()
 
         ventana.protocol("WM_DELETE_WINDOW", on_closing)

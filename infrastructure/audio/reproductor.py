@@ -2,6 +2,7 @@ import pygame
 import time
 import os
 import config
+import tkinter as tk
 from tkinter import messagebox
 from presentation.controllers.funcionalidad import obtener_duracion_audio, convertir_a_wav
 import gc
@@ -136,7 +137,7 @@ def actualizar_tiempo(label, boton_pausar_reanudar, label_reproduccion, boton_ad
     if _after_id is not None:
         try:
             label.after_cancel(_after_id)
-        except Exception:
+        except tk.TclError:
             pass
 
     def actualizar():
@@ -290,7 +291,7 @@ def detener_reproduccion(
     if _after_id is not None:
         try:
             label_tiempo.after_cancel(_after_id)
-        except Exception:
+        except tk.TclError:
             pass
         _after_id = None
 

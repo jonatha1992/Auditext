@@ -52,7 +52,7 @@ def _pick_voice(engine, language: str) -> None:
                 engine.setProperty("voice", voice.id)
                 return
     except Exception:
-        pass
+        logger.debug("No se pudo seleccionar la voz TTS", exc_info=True)
 
 
 def _is_current(generation) -> bool:
@@ -189,9 +189,9 @@ def stop() -> None:
         if pygame.mixer.get_init():
             pygame.mixer.music.stop()
     except Exception:
-        pass
+        logger.debug("No se pudo detener la reproducción de pygame", exc_info=True)
     try:
         if _active_engine is not None:
             _active_engine.stop()
     except Exception:
-        pass
+        logger.debug("No se pudo detener el motor TTS", exc_info=True)
