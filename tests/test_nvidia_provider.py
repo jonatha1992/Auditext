@@ -213,6 +213,12 @@ class NvidiaProviderTests(unittest.TestCase):
             mock.patch.object(groq_provider, "is_configured", return_value=False),
             mock.patch.object(interview_live.gemini_keys.pool, "available", return_value=[]),
             mock.patch.object(interview_live.nvidia_provider, "is_configured", return_value=True),
+            # El presupuesto por defecto sale de COACH_PROVIDER_BUDGET_SECONDS y
+            # corre contra un reloj real: bajo carga de la suite el worker de
+            # NVIDIA no arranca a tiempo y el turno vence. Lo fijamos como en el
+            # test hermano para que el resultado no dependa del reloj.
+            mock.patch.object(interview_live.coach_runtime, "PROVIDER_SECONDS", 55),
+            mock.patch.object(interview_live.coach_runtime, "TURN_SECONDS", 60),
             mock.patch.object(interview_live.nvidia_provider, "generate", return_value=raw),
             mock.patch.object(interview_live, "_get_client") as get_client,
         ):
