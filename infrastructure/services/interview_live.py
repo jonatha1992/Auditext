@@ -44,16 +44,13 @@ LIVE_MODELS = [
 # before answering, and that thinking lands entirely in the wait the user feels.
 def _coach_model_candidates() -> list[str]:
     """Keep the healthy default available alongside environment overrides."""
-    return gemini_keys.usable_models(
-        [
-            os.getenv("GEMINI_COACH_MODEL", "").strip() or "gemini-3.1-flash-lite",
-            "gemini-3.5-flash-lite",
-            "gemini-flash-lite-latest",
-            os.getenv("GEMINI_MODEL", "").strip(),
-            "gemini-3.6-flash",
-            "gemini-2.0-flash-lite",
-        ]
-    )
+    return coach_runtime.filter_coach_models(gemini_keys.usable_models([
+        os.getenv("GEMINI_COACH_MODEL", "").strip(),
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash-lite",
+        os.getenv("GEMINI_MODEL", "").strip(),
+        "gemini-3.6-flash",
+    ]))
 
 
 COACH_MODELS = _coach_model_candidates()
@@ -506,13 +503,12 @@ def _fallback_assist(prompt: str, mode: str, origen: str, on_partial=None) -> In
     reason = ""
     last_exc: BaseException | None = None
     for name, provider in chain:
-        if coach_runtime.failed(name):
+        if coach_runtime.unavailable(name):
             continue
         try:
             assist = coach_runtime.provider_call(name, lambda on_partial: _generate_nvidia_assist(prompt, mode, provider, on_partial), on_partial=on_partial)
         except Exception as exc:
             last_exc = exc
-            coach_runtime.disable(name)
             reason = _provider_reason(name, exc)
             record(
                 f"coach.{name.lower()}.{origen}",
@@ -1250,7 +1246,7 @@ def _fallback_partial(callback):
 
 def _stream_coach(client, model, prompt, config, on_partial, deadline=None, on_text=None):
     return coach_runtime.provider_call("Gemini", lambda on_partial: _stream_coach_impl(
-        client, model, prompt, config, on_partial, deadline, on_text), on_partial)
+        client, model, prompt, config, on_partial, deadline, on_text), on_partial, model=model)
 
 
 @coach_runtime.turn_deadline
@@ -1309,7 +1305,7 @@ def coach_assist(
         )
     models = []
     for m in COACH_MODELS:
-        if m and m not in models and m not in _broken_models and not coach_runtime.failed("Gemini"):
+        if m and m not in models and m not in _broken_models and not coach_runtime.unavailable("Gemini"):
             models.append(m)
     if not models:
         # Permanent 400/404 failures must stay disabled for this process.
@@ -1359,13 +1355,15 @@ def coach_assist(
     deadline: float | None = None
     budget_exhausted = False
     for key in keys:
-        if budget_exhausted:
+        if budget_exhausted or coach_runtime.unavailable("Gemini"):
             break
+        if not coach_runtime.select_key(key):
+            continue
         client = _get_client(genai, key)
         attempted_models: set[str] = set()
         quota_models: set[str] = set()
         for model in models:
-            if model in _broken_models or model in skipped_models:
+            if model in _broken_models or model in skipped_models or coach_runtime.model_unavailable(key, model):
                 continue
             now = time.monotonic()
             if deadline is None:
@@ -1465,7 +1463,7 @@ def coach_assist(
             # A transiently skipped model may recover next turn; its absence
             # is not evidence that this key has exhausted every model's quota.
             gemini_keys.pool.mark_exhausted(key)
-    coach_runtime.disable("Gemini")
+    coach_runtime.finish_gemini_turn(keys, models, _broken_models)
     if has_fallback_provider():
         logger.warning("Gemini coach unavailable; trying fallback providers")
         try:
@@ -1557,6 +1555,7 @@ class InterviewLiveSession:
             )
         self._stop.clear()
         self._paused.clear()
+        coach_runtime.warmup_gemini()
         self._thread = threading.Thread(target=self._thread_main, daemon=True)
         self._thread.start()
 

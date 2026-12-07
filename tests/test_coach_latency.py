@@ -63,21 +63,48 @@ def test_obsolete_microphone_result_is_discarded():
 
 
 def test_failed_fallback_not_retried_in_same_session():
+    from infrastructure.services import coach_runtime
     from infrastructure.services.coach_runtime import CoachSession, bounded_turn
 
+    clock = [100.0]
     provider = mock.Mock()
     provider.generate.side_effect = RuntimeError('503')
     session = CoachSession()
-    with mock.patch.object(interview_live, '_fallback_providers', return_value=[('Groq', provider)]):
+    with (
+        mock.patch.object(interview_live, '_fallback_providers', return_value=[('Groq', provider)]),
+        mock.patch.object(coach_runtime, '_now', side_effect=lambda: clock[0]),
+    ):
         for _ in range(2):
             with pytest.raises(interview_live.CoachUnavailable):
                 bounded_turn(lambda: interview_live._fallback_assist('p', 'entrevista', 'test'), 1, session)
-    assert provider.generate.call_count == 1
+        assert provider.generate.call_count == 1
+        assert 'Groq' not in session.failed
+        clock[0] += coach_runtime.COOLDOWN_SECONDS + 1.0
+        with pytest.raises(interview_live.CoachUnavailable):
+            bounded_turn(lambda: interview_live._fallback_assist('p', 'entrevista', 'test'), 1, session)
+        assert provider.generate.call_count == 2
+
+    perm_provider = mock.Mock()
+    perm_provider.generate.side_effect = RuntimeError('401 Invalid API Key')
+    perm_session = CoachSession()
+    with (
+        mock.patch.object(interview_live, '_fallback_providers', return_value=[('Groq', perm_provider)]),
+        mock.patch.object(coach_runtime, '_now', side_effect=lambda: clock[0]),
+    ):
+        with pytest.raises(interview_live.CoachUnavailable):
+            bounded_turn(lambda: interview_live._fallback_assist('p', 'entrevista', 'test'), 1, perm_session)
+        clock[0] += coach_runtime.COOLDOWN_SECONDS + 100.0
+        with pytest.raises(interview_live.CoachUnavailable):
+            bounded_turn(lambda: interview_live._fallback_assist('p', 'entrevista', 'test'), 1, perm_session)
+    assert 'Groq' in perm_session.failed
+    assert perm_provider.generate.call_count == 1
 
 
 def test_failed_gemini_not_retried_in_session():
+    from infrastructure.services import coach_runtime
     from infrastructure.services.coach_runtime import CoachSession
 
+    clock = [200.0]
     session = CoachSession()
     client = mock.Mock()
     client.models.generate_content_stream.side_effect = RuntimeError('503 UNAVAILABLE')
@@ -87,11 +114,106 @@ def test_failed_gemini_not_retried_in_session():
         mock.patch.object(interview_live, 'COACH_MODELS', ['model']),
         mock.patch.object(interview_live, '_broken_models', set()),
         mock.patch.object(interview_live, '_fallback_providers', return_value=[]),
+        mock.patch.object(coach_runtime, '_now', side_effect=lambda: clock[0]),
     ):
         for _ in range(2):
             with pytest.raises(interview_live.CoachUnavailable):
                 interview_live.coach_assist('ctx', 'question', session=session)
-    assert client.models.generate_content_stream.call_count == 1
+        assert client.models.generate_content_stream.call_count == 1
+        assert 'Gemini' not in session.failed
+        clock[0] += coach_runtime.COOLDOWN_SECONDS + 1.0
+        with pytest.raises(interview_live.CoachUnavailable):
+            interview_live.coach_assist('ctx', 'question', session=session)
+        assert client.models.generate_content_stream.call_count == 2
+
+    perm_session = CoachSession()
+    perm_client = mock.Mock()
+    perm_client.models.generate_content_stream.side_effect = RuntimeError('403 PERMISSION_DENIED')
+    with (
+        mock.patch.object(interview_live.gemini_keys.pool, 'available', return_value=['k']),
+        mock.patch.object(interview_live, '_get_client', return_value=perm_client),
+        mock.patch.object(interview_live, 'COACH_MODELS', ['model']),
+        mock.patch.object(interview_live, '_broken_models', set()),
+        mock.patch.object(interview_live, '_fallback_providers', return_value=[]),
+        mock.patch.object(coach_runtime, '_now', side_effect=lambda: clock[0]),
+    ):
+        with pytest.raises(interview_live.CoachUnavailable):
+            interview_live.coach_assist('ctx', 'question', session=perm_session)
+        clock[0] += coach_runtime.COOLDOWN_SECONDS + 100.0
+        with pytest.raises(interview_live.CoachUnavailable):
+            interview_live.coach_assist('ctx', 'question', session=perm_session)
+    assert 'Gemini' in perm_session.failed
+    assert perm_client.models.generate_content_stream.call_count == 1
+
+
+def test_gemini_timeout_falls_back_to_groq_within_turn_and_recovers_after_cooldown():
+    from types import SimpleNamespace
+    from infrastructure.services import coach_runtime
+    from infrastructure.services.coach_runtime import CoachSession
+
+    clock = [300.0]
+    session = CoachSession()
+    calls = [0]
+
+    def gemini_stream(*, model, contents, config):
+        calls[0] += 1
+        if calls[0] == 1:
+            time.sleep(0.25)
+        return iter([SimpleNamespace(text='R: Gemini recuperado luego del cooldown.\n')])
+
+    client = mock.Mock()
+    client.models.generate_content_stream.side_effect = gemini_stream
+    groq = mock.Mock()
+    groq.generate.return_value = 'R: Respuesta rápida desde Groq dentro del turno.\n'
+
+    with (
+        mock.patch.object(interview_live.gemini_keys.pool, 'available', return_value=['k1', 'k2']),
+        mock.patch.object(interview_live, '_get_client', return_value=client),
+        mock.patch.object(interview_live, 'COACH_MODELS', ['m1', 'm2']),
+        mock.patch.object(interview_live, '_broken_models', set()),
+        mock.patch.object(interview_live, '_fallback_providers', return_value=[('Groq', groq)]),
+        mock.patch.object(coach_runtime, 'TURN_SECONDS', 0.24),
+        mock.patch.object(coach_runtime, 'GEMINI_SECONDS', 0.08),
+        mock.patch.object(coach_runtime, 'PROVIDER_SECONDS', 0.12),
+        mock.patch.object(coach_runtime, '_now', side_effect=lambda: clock[0]),
+    ):
+        first = interview_live.coach_assist('ctx', '¿Qué es un proceso?', session=session)
+        assert first is not None
+        assert first.provider == 'Groq'
+        assert 'Gemini' not in session.failed
+        assert calls[0] == 1
+
+        second = interview_live.coach_assist('ctx', 'Segunda pregunta en cooldown', session=session)
+        assert second is not None
+        assert second.provider == 'Groq'
+        assert calls[0] == 1
+
+        clock[0] += coach_runtime.COOLDOWN_SECONDS + 1.0
+        third = interview_live.coach_assist('ctx', 'Tercera pregunta tras cooldown', session=session)
+        assert third is not None
+        assert third.provider == 'Gemini'
+        assert calls[0] == 2
+
+
+def test_session_start_warms_up_gemini_client_in_daemon_thread():
+    from infrastructure.services import coach_runtime
+
+    warmed = []
+    with (
+        mock.patch.object(interview_live, 'is_configured', return_value=True),
+        mock.patch.object(interview_live.gemini_keys.pool, 'current', return_value='warm-key'),
+        mock.patch.object(interview_live, '_get_client', side_effect=lambda g, k: warmed.append(k)),
+        mock.patch.object(interview_live.InterviewLiveSession, '_thread_main', side_effect=lambda: None),
+    ):
+        live = interview_live.InterviewLiveSession('ctx', lambda _: None, lambda _: None, lambda _: None)
+        live.start()
+        deadline = time.perf_counter() + 2.0
+        while not warmed and time.perf_counter() < deadline:
+            time.sleep(0.01)
+        live.stop()
+    assert warmed == ['warm-key']
+    thread = coach_runtime.warmup_gemini()
+    assert thread.daemon is True
 
 
 def test_coach_global_deadline_with_slow_provider():

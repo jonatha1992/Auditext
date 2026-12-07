@@ -53,6 +53,9 @@ class CoachModelCandidatesTests(unittest.TestCase):
             os.environ["GEMINI_MODEL"] = "gemini-flash-latest"
             candidates = interview_live._coach_model_candidates()
         self.assertIn("gemini-3.6-flash", candidates)
+        self.assertNotIn("gemini-flash-latest", candidates)
+        self.assertNotIn("gemini-flash-lite-latest", candidates)
+        self.assertNotIn("gemini-2.0-flash-lite", candidates)
 
     def test_dedupes_when_env_model_equals_the_default(self):
         with mock.patch.dict(os.environ, {}, clear=False):
@@ -84,10 +87,8 @@ class CoachModelCandidatesTests(unittest.TestCase):
             [
                 "gemini-3.1-flash-lite",
                 "gemini-3.5-flash-lite",
-                "gemini-flash-lite-latest",
                 "custom-model-x",
                 "gemini-3.6-flash",
-                "gemini-2.0-flash-lite",
             ],
         )
 
