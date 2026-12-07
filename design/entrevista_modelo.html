@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es-AR" data-theme="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditext · Entrevista (modelo de diseño)</title>
+<style>
+:root{
+  --bg:#121316; --sidebar:#0e0f11; --surface:#1a1b1f; --sunken:#0f1012; --line:#2b2d33;
+  --text:#ecedef; --muted:#a3a6ad; --faint:#8a8d95;
+  --accent:#3db58c; --accent-hover:#52c79d; --on-accent:#07140f; --sel:#1e2a26;
+  --danger:#f2666f; --warn:#e4a94b;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --fs-chico:12px; --fs-cuerpo:14px; --fs-titulo:17px; --fs-respuesta:19px; --fs-display:22px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r-control:6px; --t:150ms;
+}
+:root[data-theme="claro"]{
+  --bg:#f5f5f2; --sidebar:#ecece8; --surface:#fff; --sunken:#efefeb; --line:#d9d9d3;
+  --text:#18191c; --muted:#51545b; --faint:#62656c;
+  --accent:#17775a; --accent-hover:#10624a; --on-accent:#fff; --sel:#dcede6;
+  --danger:#b42332; --warn:#8a5a00;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:var(--fs-cuerpo)/1.5 var(--font);background:var(--bg);color:var(--text);overflow:hidden}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:208px 1fr;height:100vh}
+.nav{background:var(--sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:var(--s4) var(--s2);gap:var(--s1)}
+.marca{font-size:var(--fs-titulo);font-weight:650;padding:var(--s2) var(--s3) var(--s4);letter-spacing:.2px}
+.nav a{display:flex;align-items:center;gap:var(--s3);height:36px;padding:0 var(--s3);border-radius:var(--r-control);color:var(--muted);text-decoration:none;transition:background var(--t),color var(--t)}
+.nav a:hover{background:var(--surface);color:var(--text)}
+.nav a[aria-current="page"]{background:var(--sel);color:var(--text);font-weight:600}
+.nav a[aria-current="page"] svg{color:var(--accent)}
+.nav .sep{flex:1}
+.nav .grupo{font-size:var(--fs-chico);color:var(--faint);padding:var(--s3) var(--s3) var(--s1)}
+
+main{display:grid;grid-template-rows:auto 1fr;min-width:0;min-height:0}
+.cab{display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s5);border-bottom:1px solid var(--line)}
+.cab h1{font-size:var(--fs-display);font-weight:650;line-height:1.2}
+.estado{display:flex;align-items:center;gap:var(--s2);color:var(--muted);font-size:var(--fs-chico);margin-left:var(--s2)}
+.punto{width:8px;height:8px;border-radius:50%;background:var(--danger);animation:lat 1.6s ease-in-out infinite}
+@keyframes lat{50%{opacity:.35}}
+.tiempo{font-variant-numeric:tabular-nums;color:var(--text)}
+.cab .acciones{margin-left:auto;display:flex;gap:var(--s2)}
+.btn{display:inline-flex;align-items:center;gap:var(--s2);height:36px;padding:0 var(--s4);border-radius:var(--r-control);border:1px solid var(--line);background:var(--surface);font-weight:600;white-space:nowrap;transition:background var(--t),border-color var(--t),transform var(--t)}
+.btn:hover{border-color:var(--faint)}
+.btn:active{transform:scale(.97)}
+.btn.primario{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primario:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.peligro{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 50%,var(--line))}
+.btn.peligro:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.btn.chico{height:36px;padding:0 var(--s3);font-weight:500;color:var(--muted);border-color:transparent;background:none}
+.btn.chico:hover{color:var(--text);background:var(--surface)}
+
+.cuerpo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);min-height:0}
+.coach{display:flex;flex-direction:column;padding:var(--s5) var(--s6) var(--s5);gap:var(--s5);min-height:0;overflow:auto}
+.rotulo{font-size:var(--fs-chico);font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:var(--s2)}
+.pregunta p{font-size:var(--fs-titulo);line-height:1.45;max-width:62ch}
+.pregunta .meta{color:var(--faint);font-size:var(--fs-chico);margin-top:var(--s1)}
+.respuesta{border-top:1px solid var(--line);padding-top:var(--s5);flex:1;display:flex;flex-direction:column;min-height:0}
+.respuesta .rotulo{color:var(--accent)}
+.respuesta p{font-size:var(--fs-respuesta);line-height:1.6;max-width:60ch}
+.respuesta mark{background:none;color:var(--text);font-weight:650}
+.cursor{display:inline-block;width:2px;height:1.05em;background:var(--accent);vertical-align:-.15em;margin-left:2px;animation:lat 1s steps(2) infinite}
+.herr{display:flex;gap:var(--s2);margin:auto calc(-1*var(--s6)) calc(-1*var(--s5));padding:var(--s3) var(--s6);border-top:1px solid var(--line);flex-wrap:wrap;align-items:center;min-height:57px}
+
+.trans{border-left:1px solid var(--line);background:var(--sunken);display:grid;grid-template-rows:auto 1fr auto;min-height:0}
+.trans .rotulo{padding:var(--s5) var(--s5) var(--s3);margin:0}
+.lista{overflow:auto;padding:0 var(--s5) var(--s5);display:flex;flex-direction:column;gap:var(--s4);min-height:0}
+.turno{display:grid;grid-template-columns:44px 1fr;gap:var(--s3)}
+.turno time{color:var(--faint);font-size:var(--fs-chico);font-variant-numeric:tabular-nums;padding-top:2px}
+.turno b{display:block;font-size:var(--fs-chico);font-weight:600;color:var(--muted)}
+.turno.yo b{color:var(--accent)}
+.turno.en-curso p{color:var(--muted)}
+.pie{min-height:57px;display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);border-top:1px solid var(--line);color:var(--muted);font-size:var(--fs-chico)}
+.pie .fuente{display:flex;align-items:center;gap:var(--s2)}
+.medidor{display:flex;gap:2px;align-items:flex-end;height:14px;margin-left:auto}
+.medidor i{width:3px;background:var(--accent);border-radius:1px}
+
+@media (max-width:1100px){
+  .app{grid-template-columns:60px 1fr}
+  .nav a span,.marca span,.nav .grupo{display:none}
+  .nav a{justify-content:center;padding:0}
+  .marca{text-align:center;padding:var(--s2) 0 var(--s4)}
+  .cab{padding:var(--s3) var(--s4);gap:var(--s3)}
+  .cab h1{font-size:var(--fs-titulo)}
+  .coach{padding:var(--s4)}.herr{margin:auto calc(-1*var(--s4)) calc(-1*var(--s4));padding:var(--s3) var(--s4)}
+  .cuerpo{grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr)}
+  .txt-largo{display:none}
+  .trans .rotulo,.lista,.pie{padding-left:var(--s4);padding-right:var(--s4)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-archivo" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-vivo" viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></symbol>
+  <symbol id="i-entrevista" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-resolver" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-historial" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-voz" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-otra" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></symbol>
+</svg>
+
+<div class="app">
+  <nav class="nav" aria-label="Principal">
+    <div class="marca">A<span>uditext</span></div>
+    <a href="#"><svg><use href="#i-archivo"/></svg><span>Archivos</span></a>
+    <a href="#"><svg><use href="#i-vivo"/></svg><span>En vivo</span></a>
+    <a href="#" aria-current="page"><svg><use href="#i-entrevista"/></svg><span>Entrevista</span></a>
+    <a href="#"><svg><use href="#i-resolver"/></svg><span>Resolver</span></a>
+    <div class="grupo">Más</div>
+    <a href="#"><svg><use href="#i-mic"/></svg><span>Probar micrófono</span></a>
+    <a href="#"><svg><use href="#i-historial"/></svg><span>Historial</span></a>
+    <div class="sep"></div>
+    <a href="#"><svg><use href="#i-ajustes"/></svg><span>Ajustes</span></a>
+  </nav>
+
+  <main>
+    <header class="cab">
+      <h1>Entrevista</h1>
+      <div class="estado" role="status"><span class="punto"></span>Escuchando · <span class="tiempo">12:48 min</span></div>
+      <div class="acciones">
+        <button class="btn"><svg><use href="#i-pausa"/></svg>Pausar</button>
+        <button class="btn peligro"><svg><use href="#i-stop"/></svg><span>Terminar<span class="txt-largo"> sesión</span></span></button>
+      </div>
+    </header>
+
+    <div class="cuerpo">
+      <section class="coach" aria-label="Asistente">
+        <div class="pregunta">
+          <div class="rotulo">Pregunta detectada</div>
+          <p>¿Cómo manejarías la caída de un servicio en producción un viernes a la tarde, cuando ya casi no queda nadie del equipo?</p>
+          <div class="meta">Entrevistador · hace 6 s</div>
+        </div>
+
+        <div class="respuesta">
+          <div class="rotulo">Respuesta sugerida</div>
+          <p><mark>Primero contener el daño</mark>: confirmo el alcance con las métricas y, si hay un despliegue reciente, lo revierto antes de buscar la causa. Después aviso al equipo y a quien dependa del servicio, con un mensaje corto de qué pasó y cuándo vuelvo a informar. Una vez estable, escribo el análisis posterior para que no se repita<span class="cursor"></span></p>
+          <div class="herr">
+            <button class="btn"><svg><use href="#i-copiar"/></svg>Copiar</button>
+            <button class="btn chico"><svg><use href="#i-voz"/></svg>Leer en voz alta</button>
+            <button class="btn chico"><svg><use href="#i-otra"/></svg>Otra versión</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="trans" aria-label="Transcripción">
+        <div class="rotulo">Transcripción</div>
+        <div class="lista">
+          <div class="turno"><time>12:21</time><div><b>Entrevistador</b><p>Contame un poco de tu experiencia con sistemas distribuidos.</p></div></div>
+          <div class="turno yo"><time>12:29</time><div><b>Vos</b><p>Los últimos tres años trabajé en una plataforma de pagos con colas y réplicas de lectura.</p></div></div>
+          <div class="turno"><time>12:41</time><div><b>Entrevistador</b><p>Perfecto. ¿Y cómo manejarías la caída de un servicio en producción un viernes a la tarde?</p></div></div>
+          <div class="turno en-curso"><time>12:47</time><div><b>Entrevistador</b><p>Cuando ya casi no queda nadie del equipo<span class="cursor"></span></p></div></div>
+        </div>
+        <div class="pie">
+          <div class="fuente"><svg><use href="#i-mic"/></svg>Sistema + micrófono</div>
+          <div class="medidor" aria-hidden="true"><i style="height:5px"></i><i style="height:10px"></i><i style="height:7px"></i><i style="height:13px"></i><i style="height:4px"></i></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+<script>if(location.hash==="#claro")document.documentElement.dataset.theme="claro"</script>
+</body>
+</html>
