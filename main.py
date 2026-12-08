@@ -116,8 +116,8 @@ def main():
             except Exception:
                 logger.warning("Fallo al detener el worker en vivo", exc_info=True)
             try:
-                if widgets and "interview_frame" in widgets:
-                    widgets["interview_frame"].stop_session()
+                if widgets and "interview_window" in widgets:
+                    widgets["interview_window"].stop()
             except Exception:
                 logger.warning("Fallo al detener la sesión de entrevista", exc_info=True)
             ventana.destroy()

@@ -29,6 +29,7 @@ a = Analysis(
     datas=[
         ("icons/icono.ico", "icons"),
         (WHISPER_SMALL, "models/whisper-small"),
+        ("presentation/views_web/templates/interview.html", "presentation/views_web/templates"),
     ] + ctk_datas + fw_datas + sc_datas,
     hiddenimports=[
         # Audio capture
@@ -63,6 +64,14 @@ a = Analysis(
         "dotenv",
         "speech_recognition",
         "pyaudio",
+        # Web (pywebview): ventana de Entrevista. El hook de pywebview recolecta
+        # datos y DLLs; acá sumamos los módulos que se importan dinámicamente
+        # (winforms -> edgechromium, y clr de pythonnet).
+        "webview",
+        "webview.platforms.winforms",
+        "webview.platforms.edgechromium",
+        "webview.platforms.win32",
+        "clr",
     ] + ctk_hiddens,
     hookspath=["hooks"],
     hooksconfig={},

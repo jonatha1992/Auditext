@@ -8,6 +8,7 @@ from infrastructure.audio.reproductor import *
 from config import idiomas, logger
 from .live_frame import LiveFrame
 from .interview_frame import InterviewFrame
+from ..views_web.interview_window import InterviewWindow
 from .practice_frame import PracticeFrame
 from .microphone_test_frame import MicrophoneTestFrame
 from .spinner import Spinner
@@ -119,7 +120,6 @@ def crear_interfaz(ventana):
     def switch_view(view_name):
         view_archivos.pack_forget()
         view_envivo.pack_forget()
-        view_entrevista.pack_forget()
         view_resolver.pack_forget()
         view_practica.pack_forget()
         view_microfono.pack_forget()
@@ -133,11 +133,6 @@ def crear_interfaz(ventana):
         # Stop history playback when leaving the view
         if hasattr(view_historial, "_stop_history_playback"):
             view_historial._stop_history_playback()
-        if view_name != "entrevista" and (
-            view_entrevista.worker.is_running()
-            or view_entrevista.candidate_listener.is_running()
-        ):
-            view_entrevista.finish_session()
         if view_name != "resolver" and (
             view_resolver.worker.is_running()
             or view_resolver.candidate_listener.is_running()
@@ -206,8 +201,7 @@ def crear_interfaz(ventana):
             if hasattr(view_envivo, "refresh_devices"):
                 view_envivo.refresh_devices()
         elif view_name == "entrevista":
-            view_entrevista.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-            view_entrevista.refresh_devices()
+            interview_window.open()
         elif view_name == "resolver":
             view_resolver.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
             view_resolver.refresh_devices()
@@ -975,9 +969,9 @@ def crear_interfaz(ventana):
     # Initially hidden, packed dynamically via switch_view
 
     # ----------------------------------------------------
-    # VIEW 3: INTERVIEW COACH
+    # VIEW 3: INTERVIEW COACH (ventana web pywebview)
     # ----------------------------------------------------
-    view_entrevista = InterviewFrame(right_content)
+    interview_window = InterviewWindow()
 
     # ----------------------------------------------------
     # VIEW 4: DIRECT QUESTION RESOLVER
@@ -1164,7 +1158,7 @@ def crear_interfaz(ventana):
         "label_reproduccion": label_reproduccion,
         "label_tiempo": label_tiempo,
         "live_frame": view_envivo,
-        "interview_frame": view_entrevista,
+        "interview_window": interview_window,
         "microphone_test_frame": view_microfono,
         "get_diligencia_frame": get_view_diligencia,
         "switch_view": switch_view,

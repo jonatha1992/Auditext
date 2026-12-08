@@ -16,6 +16,9 @@ pygame==2.6.1
 google-genai
 python-dotenv
 
+# Web view for the interview tab (pywebview + WebView2 on Windows).
+pywebview==6.2.1
+
 # Optional: Google STT mode in live tab (same engine as Google Docs voice typing).
 SpeechRecognition>=3.17.0
 pyaudio>=0.2.14

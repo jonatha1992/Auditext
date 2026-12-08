@@ -211,9 +211,9 @@ main{display:grid;grid-template-rows:auto 1fr;height:100vh;min-width:0;min-heigh
 (function () {
   // Contrato con pywebview.api (la API Python expone estos métodos):
   //   poll() -> state | null
-  //   comenzar({modo, idioma, contexto}) · pausar() · terminar()
-  //   copiar() · leer() · otra_version()
-  //   guardar() · nueva_entrevista() · descartar()
+  //   start_session({modo, idioma, contexto}) · toggle_pause() · finish_session()
+  //   copy_answer() · read_aloud() · another_version()
+  //   save_session() · reset_session() · discard_session()
   // state = { phase: "preparacion"|"activo"|"cerrando",
   //           header: { status, label?, tiempo? },
   //           pregunta: { texto, meta? }, respuesta: { clave, texto, streaming },
@@ -245,9 +245,9 @@ main{display:grid;grid-template-rows:auto 1fr;height:100vh;min-width:0;min-heigh
       log("pywebview.api no disponible; vista previa sin datos.");
       return {
         poll: async () => null,
-        comenzar: noop("comenzar"), pausar: noop("pausar"), terminar: noop("terminar"),
-        copiar: noop("copiar"), leer: noop("leer"), otra_version: noop("otra_version"),
-        guardar: noop("guardar"), nueva_entrevista: noop("nueva_entrevista"), descartar: noop("descartar"),
+        start_session: noop("start_session"), toggle_pause: noop("toggle_pause"), finish_session: noop("finish_session"),
+        copy_answer: noop("copy_answer"), read_aloud: noop("read_aloud"), another_version: noop("another_version"),
+        save_session: noop("save_session"), reset_session: noop("reset_session"), discard_session: noop("discard_session"),
       };
     }
     const state = variante === "preparacion" ? DEMO_PREP
@@ -440,20 +440,20 @@ main{display:grid;grid-template-rows:auto 1fr;height:100vh;min-width:0;min-heigh
   }
 
   function wireEvents() {
-    $("btn-comenzar").addEventListener("click", () => accion("comenzar", {
+    $("btn-comenzar").addEventListener("click", () => accion("start_session", {
       modo: $("campo-modo").value,
       idioma: $("campo-idioma").value,
       contexto: $("campo-contexto").value.trim(),
     }));
-    $("btn-pausar").addEventListener("click", () => accion("pausar"));
-    $("btn-terminar").addEventListener("click", () => accion("terminar"));
-    $("btn-leer").addEventListener("click", () => accion("leer"));
-    $("btn-otra").addEventListener("click", () => accion("otra_version"));
-    $("btn-guardar").addEventListener("click", () => accion("guardar"));
-    $("btn-nueva").addEventListener("click", () => accion("nueva_entrevista"));
-    $("btn-descartar").addEventListener("click", () => accion("descartar"));
+    $("btn-pausar").addEventListener("click", () => accion("toggle_pause"));
+    $("btn-terminar").addEventListener("click", () => accion("finish_session"));
+    $("btn-leer").addEventListener("click", () => accion("read_aloud"));
+    $("btn-otra").addEventListener("click", () => accion("another_version"));
+    $("btn-guardar").addEventListener("click", () => accion("save_session"));
+    $("btn-nueva").addEventListener("click", () => accion("reset_session"));
+    $("btn-descartar").addEventListener("click", () => accion("discard_session"));
     $("btn-copiar").addEventListener("click", async () => {
-      await accion("copiar");
+      await accion("copy_answer");
       const label = $("btn-copiar-label");
       label.textContent = "Copiado";
       setTimeout(() => { label.textContent = "Copiar"; }, 1500);
