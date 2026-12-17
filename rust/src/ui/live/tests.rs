@@ -1,5 +1,8 @@
-use rusqlite::Connection;
+use diesel::connection::SimpleConnection;
+use diesel::prelude::*;
 
+use crate::db;
+use crate::db::schema::transcripciones::dsl as t;
 use crate::live::session::{LiveCommand, LiveEvent, LiveStatus, test_handle};
 
 use super::LiveScreenState;
@@ -12,8 +15,8 @@ fn stop_drains_pending_events_and_blocks_restart_until_worker_ends() {
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();
     let db_path = root.join("auditext.db");
-    let conn = Connection::open(&db_path).unwrap();
-    conn.execute_batch(SCHEMA).unwrap();
+    let mut conn = db::connect(&db_path).unwrap();
+    conn.batch_execute(SCHEMA).unwrap();
     drop(conn);
 
     let mut state = LiveScreenState::new(None, None);
@@ -56,14 +59,13 @@ fn stop_drains_pending_events_and_blocks_restart_until_worker_ends() {
     assert_eq!(state.buffer.visible_text(), "mundo");
     assert_eq!(state.status, LiveStatus::Stopped);
 
-    let conn = Connection::open(&db_path).unwrap();
-    let (count, text): (i64, String) = conn
-        .query_row(
-            "SELECT COUNT(*), COALESCE(MAX(transcription), '') FROM transcripciones",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        )
-        .unwrap();
+    let mut conn = db::open_read_only(&db_path).unwrap();
+    let count: i64 = t::transcripciones.count().get_result(&mut conn).unwrap();
+    let text: String = t::transcripciones
+        .select(diesel::dsl::max(t::transcription))
+        .first::<Option<String>>(&mut conn)
+        .unwrap()
+        .unwrap_or_default();
     drop(conn);
     assert_eq!(count, 1);
     assert_eq!(text, "mundo");

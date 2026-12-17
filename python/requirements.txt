@@ -34,3 +34,5 @@ pyttsx3
 # Optional knowledge source for Resolver (community client; requires `nlm login`).
 notebooklm-mcp-cli==0.9.4
 
+
+sqlalchemy>=2.0.38,<2.1.0

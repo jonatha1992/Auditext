@@ -155,6 +155,10 @@ pub fn extract_question_candidate(text: &str) -> String {
             {
                 return tail.to_string();
             }
+            let follow_up = tail[closed.end()..].trim();
+            if follow_up.chars().count() >= 12 && starts_like_request(follow_up) {
+                return char_head(tail, 600).trim().to_string();
+            }
             return closed.as_str().trim().to_string();
         }
         if tail.chars().count() >= 12 {
@@ -167,7 +171,7 @@ pub fn extract_question_candidate(text: &str) -> String {
         .filter(|part| !part.trim().is_empty())
         .map(|part| part.trim_matches(|c: char| matches!(c, ' ' | '-' | '–' | '—')))
         .collect();
-    for sentence in sentences.into_iter().rev() {
+    for (index, sentence) in sentences.iter().copied().enumerate().rev() {
         if is_temporal_transition(sentence) && !sentence.ends_with('?') {
             continue;
         }
@@ -196,10 +200,25 @@ pub fn extract_question_candidate(text: &str) -> String {
             qualifies = ORAL_COMMAND_START.is_match(&candidate);
         }
         if candidate.chars().count() >= 12 && qualifies {
+            if let Some(previous) = index.checked_sub(1).map(|i| strip_leading_discourse(sentences[i]))
+                && previous.chars().count() >= 12
+                && (previous.ends_with('?') || starts_like_request(&previous))
+                && !has_incompatible_script(&previous)
+            {
+                let joiner = if previous.ends_with(['?', '.', '!']) { " " } else { ". " };
+                return char_tail(&format!("{previous}{joiner}{candidate}"), 600).to_string();
+            }
             return char_tail(&candidate, 600).to_string();
         }
     }
     String::new()
+}
+
+/// Una segunda consigna pegada a la pregunta ("¿Qué pasa si...? Explicá...") se responde junto.
+fn starts_like_request(sentence: &str) -> bool {
+    QUESTION_START.is_match(sentence)
+        || INDIRECT_COMMAND_START.is_match(sentence)
+        || POLITE_REQUEST.is_match(sentence)
 }
 
 pub fn canonical_question(text: &str) -> String {

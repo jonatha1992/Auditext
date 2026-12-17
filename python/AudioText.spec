@@ -79,6 +79,7 @@ a = Analysis(
         "mutagen.ogg",
         "pygame",
         "pygame.mixer",
+        "sqlalchemy.dialects.sqlite",
         # Misc
         "psutil",
         "docx",

@@ -6,9 +6,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use rusqlite::{Connection, OptionalExtension, params};
+use diesel::prelude::*;
+use diesel::result::QueryResult;
+use diesel::sqlite::SqliteConnection;
+use diesel::upsert::excluded;
 use serde_json::Value;
 
+use crate::db;
+use crate::db::fts;
+use crate::db::schema::{chunk, embedding, notebook, source};
 use crate::rag::catalog::is_canonical_uuid;
 
 use super::{ImportError, ImportProgress, IngestResult, SourceError};
@@ -16,30 +22,6 @@ use super::{ImportError, ImportProgress, IngestResult, SourceError};
 pub const DEFAULT_PASSAGE_SIZE: usize = 900;
 pub const DEFAULT_PASSAGE_OVERLAP: usize = 160;
 const RETRY_DELAYS_SECS: [f64; 3] = [0.0, 1.5, 4.0];
-
-pub const SCHEMA: &str = "
-CREATE TABLE IF NOT EXISTS source(
-    id TEXT PRIMARY KEY, metadata TEXT NOT NULL, state TEXT NOT NULL,
-    attempts INTEGER NOT NULL DEFAULT 0, error TEXT, chars INTEGER
-);
-CREATE TABLE IF NOT EXISTS chunk(
-    id INTEGER PRIMARY KEY AUTOINCREMENT, source_id TEXT NOT NULL REFERENCES source(id),
-    ordinal INTEGER NOT NULL, text TEXT NOT NULL, UNIQUE(source_id, ordinal)
-);
-CREATE VIRTUAL TABLE IF NOT EXISTS chunk_fts USING fts5(
-    text, content='chunk', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
-);
-CREATE TRIGGER IF NOT EXISTS chunk_insert AFTER INSERT ON chunk BEGIN
-    INSERT INTO chunk_fts(rowid, text) VALUES (new.id, new.text);
-END;
-CREATE TRIGGER IF NOT EXISTS chunk_delete AFTER DELETE ON chunk BEGIN
-    INSERT INTO chunk_fts(chunk_fts, rowid, text) VALUES ('delete', old.id, old.text);
-END;
-CREATE TABLE IF NOT EXISTS embedding(
-    chunk_id INTEGER PRIMARY KEY REFERENCES chunk(id) ON DELETE CASCADE,
-    model TEXT NOT NULL, vector BLOB NOT NULL
-);
-";
 
 pub fn passages(text: &str, size: usize, overlap: usize) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
@@ -136,7 +118,7 @@ pub fn sleep_cancellable(secs: f64, cancel: &AtomicBool) {
 
 #[allow(clippy::too_many_arguments)]
 pub fn ingest_with_pause<F, P>(
-    conn: &mut Connection,
+    conn: &mut SqliteConnection,
     mut fetch: F,
     mut pause: P,
     notebook: &str,
@@ -149,8 +131,7 @@ where
     F: FnMut(&str, &str) -> Result<Value, SourceError>,
     P: FnMut(f64),
 {
-    conn.execute_batch("PRAGMA foreign_keys=ON;")?;
-    conn.execute_batch(SCHEMA)?;
+    fts::ensure_notebook_schema(conn)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(ImportError::Cancelled);
     }
@@ -179,19 +160,16 @@ where
     }
 
     if prune_missing {
-        let tx = conn.transaction()?;
-        let existing: Vec<String> = {
-            let mut stmt = tx.prepare("SELECT id FROM source")?;
-            let mapped = stmt.query_map([], |row| row.get::<_, String>(0))?;
-            mapped.collect::<Result<Vec<_>, _>>()?
-        };
-        for old in existing {
-            if !ids.contains(&old) {
-                tx.execute("DELETE FROM chunk WHERE source_id=?1", [&old])?;
-                tx.execute("DELETE FROM source WHERE id=?1", [&old])?;
+        conn.transaction::<_, diesel::result::Error, _>(|tx| {
+            let existing: Vec<String> = source::table.select(source::id).load(tx)?;
+            for old in existing {
+                if !ids.contains(&old) {
+                    diesel::delete(chunk::table.filter(chunk::source_id.eq(&old))).execute(tx)?;
+                    diesel::delete(source::table.filter(source::id.eq(&old))).execute(tx)?;
+                }
             }
-        }
-        tx.commit()?;
+            Ok(())
+        })?;
     }
 
     let mut fetched = 0usize;
@@ -211,12 +189,10 @@ where
             total,
         });
         let metadata = canonical_json(row);
-        let previous: Option<(String, String)> = conn
-            .query_row(
-                "SELECT metadata, state FROM source WHERE id=?1",
-                [key],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
+        let previous: Option<(String, String)> = source::table
+            .filter(source::id.eq(key))
+            .select((source::metadata, source::state))
+            .first::<(String, String)>(conn)
             .optional()?;
         if !refresh && previous.as_ref().is_some_and(|(m, s)| m == &metadata && s == "ok") {
             reused += 1;
@@ -248,21 +224,33 @@ where
                     if err.retryable && attempt < 3 {
                         continue;
                     }
-                    let tx = conn.transaction()?;
-                    tx.execute(
-                        "INSERT INTO source(id,metadata,state,attempts,error) VALUES (?1,?2,'failed',?3,?4)
-                         ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata,state='failed',
-                         attempts=source.attempts+excluded.attempts,error=excluded.error",
-                        params![key, metadata, attempt, err.reason],
-                    )?;
-                    tx.commit()?;
+                    conn.transaction::<_, diesel::result::Error, _>(|tx| {
+                        diesel::insert_into(source::table)
+                            .values((
+                                source::id.eq(key),
+                                source::metadata.eq(metadata.as_str()),
+                                source::state.eq("failed"),
+                                source::attempts.eq(attempt),
+                                source::error.eq(Some(err.reason.as_str())),
+                            ))
+                            .on_conflict(source::id)
+                            .do_update()
+                            .set((
+                                source::metadata.eq(excluded(source::metadata)),
+                                source::state.eq("failed"),
+                                source::attempts.eq(source::attempts + excluded(source::attempts)),
+                                source::error.eq(excluded(source::error)),
+                            ))
+                            .execute(tx)?;
+                        Ok(())
+                    })?;
                     failed += 1;
-                    let has_chars: i64 = conn.query_row(
-                        "SELECT chars IS NOT NULL FROM source WHERE id=?1",
-                        [key],
-                        |r| r.get(0),
-                    )?;
-                    if has_chars != 0 {
+                    let has_chars = source::table
+                        .filter(source::id.eq(key))
+                        .select(source::chars)
+                        .first::<Option<i64>>(conn)?
+                        .is_some();
+                    if has_chars {
                         retained += 1;
                     }
                     break;
@@ -271,30 +259,46 @@ where
                     let char_count = text.chars().count() as i64;
                     let new_passages = passages(&text, DEFAULT_PASSAGE_SIZE, DEFAULT_PASSAGE_OVERLAP);
                     drop(text);
-                    let tx = conn.transaction()?;
-                    tx.execute(
-                        "INSERT INTO source VALUES (?1,?2,'ok',?3,NULL,?4) ON CONFLICT(id) DO UPDATE SET
-                         metadata=excluded.metadata,state='ok',attempts=source.attempts+excluded.attempts,
-                         error=NULL,chars=excluded.chars",
-                        params![key, metadata, attempt, char_count],
-                    )?;
-                    let stored: Vec<String> = {
-                        let mut stmt = tx.prepare(
-                            "SELECT text FROM chunk WHERE source_id=?1 ORDER BY ordinal",
-                        )?;
-                        let mapped = stmt.query_map([key], |r| r.get::<_, String>(0))?;
-                        mapped.collect::<Result<Vec<_>, _>>()?
-                    };
-                    if stored != new_passages {
-                        tx.execute("DELETE FROM chunk WHERE source_id=?1", [key])?;
-                        let mut insert = tx.prepare(
-                            "INSERT INTO chunk(source_id,ordinal,text) VALUES (?1,?2,?3)",
-                        )?;
-                        for (ord, part) in new_passages.iter().enumerate() {
-                            insert.execute(params![key, ord as i64, part])?;
+                    conn.transaction::<_, diesel::result::Error, _>(|tx| {
+                        diesel::insert_into(source::table)
+                            .values((
+                                source::id.eq(key),
+                                source::metadata.eq(metadata.as_str()),
+                                source::state.eq("ok"),
+                                source::attempts.eq(attempt),
+                                source::error.eq(None::<&str>),
+                                source::chars.eq(Some(char_count)),
+                            ))
+                            .on_conflict(source::id)
+                            .do_update()
+                            .set((
+                                source::metadata.eq(excluded(source::metadata)),
+                                source::state.eq("ok"),
+                                source::attempts.eq(source::attempts + excluded(source::attempts)),
+                                source::error.eq(None::<&str>),
+                                source::chars.eq(excluded(source::chars)),
+                            ))
+                            .execute(tx)?;
+                        let stored: Vec<String> = chunk::table
+                            .filter(chunk::source_id.eq(key))
+                            .order(chunk::ordinal)
+                            .select(chunk::text)
+                            .load(tx)?;
+                        if stored != new_passages {
+                            diesel::delete(chunk::table.filter(chunk::source_id.eq(key)))
+                                .execute(tx)?;
+                            for (ord, part) in new_passages.iter().enumerate() {
+                                diesel::insert_into(chunk::table)
+                                    .values((
+                                        chunk::source_id.eq(key),
+                                        chunk::ordinal.eq(ord as i64),
+                                        chunk::text.eq(part.as_str()),
+                                    ))
+                                    .execute(tx)?;
+                            }
                         }
-                    }
-                    tx.commit()?;
+                        Ok(())
+                    })?;
                     fetched += 1;
                     break;
                 }
@@ -315,21 +319,30 @@ where
     Ok(result)
 }
 
-pub fn counts(conn: &Connection) -> rusqlite::Result<IngestResult> {
-    let (sources, available, source_chars): (i64, i64, i64) = conn.query_row(
-        "SELECT COUNT(*), COUNT(chars), COALESCE(SUM(chars), 0) FROM source",
-        [],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-    )?;
-    let chunks: i64 = conn.query_row("SELECT COUNT(*) FROM chunk", [], |r| r.get(0))?;
-    let embeddings: i64 = conn.query_row("SELECT COUNT(*) FROM embedding", [], |r| r.get(0))?;
-    let mut stmt = conn.prepare(
-        "SELECT error, COUNT(*) FROM source WHERE error IS NOT NULL GROUP BY error",
-    )?;
+pub fn counts(conn: &mut SqliteConnection) -> QueryResult<IngestResult> {
+    let sources: i64 = source::table.count().get_result(conn)?;
+    let available: i64 = source::table
+        .select(diesel::dsl::count(source::chars))
+        .first(conn)?;
+    let source_chars: i64 = source::table
+        .filter(source::chars.is_not_null())
+        .select(source::chars)
+        .load::<Option<i64>>(conn)?
+        .into_iter()
+        .flatten()
+        .sum();
+    let chunks: i64 = chunk::table.count().get_result(conn)?;
+    let embeddings: i64 = embedding::table.count().get_result(conn)?;
     let mut errors = BTreeMap::new();
-    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
-        let (msg, cnt) = row?;
-        errors.insert(msg, cnt as usize);
+    let rows: Vec<(Option<String>, i64)> = source::table
+        .filter(source::error.is_not_null())
+        .group_by(source::error)
+        .select((source::error, diesel::dsl::count(source::id)))
+        .load(conn)?;
+    for (msg, cnt) in rows {
+        if let Some(msg) = msg {
+            errors.insert(msg, cnt as usize);
+        }
     }
     Ok(IngestResult {
         sources: sources as usize,
@@ -346,19 +359,28 @@ pub fn register_local_subject(
     directory: &Path,
     notebook_id: &str,
     title: &str,
-) -> rusqlite::Result<()> {
-    let mut conn = Connection::open(directory.join("catalog.sqlite3"))?;
-    let tx = conn.transaction()?;
-    tx.execute(
-        "CREATE TABLE IF NOT EXISTS notebook (id TEXT PRIMARY KEY, title TEXT NOT NULL)",
-        [],
-    )?;
-    tx.execute(
-        "INSERT INTO notebook(id, title) VALUES (?1, ?2)
-         ON CONFLICT(id) DO UPDATE SET title=excluded.title
-         WHERE notebook.title <> excluded.title",
-        params![notebook_id, title],
-    )?;
-    tx.commit()?;
-    Ok(())
+) -> QueryResult<()> {
+    let mut conn = db::connect(&directory.join("catalog.sqlite3"))?;
+    conn.transaction::<_, diesel::result::Error, _>(|tx| {
+        fts::ensure_notebook_table(tx)?;
+        let current: Option<String> = notebook::table
+            .filter(notebook::id.eq(notebook_id))
+            .select(notebook::title)
+            .first::<String>(tx)
+            .optional()?;
+        match current {
+            None => {
+                diesel::insert_into(notebook::table)
+                    .values((notebook::id.eq(notebook_id), notebook::title.eq(title)))
+                    .execute(tx)?;
+            }
+            Some(existing) if existing != title => {
+                diesel::update(notebook::table.filter(notebook::id.eq(notebook_id)))
+                    .set(notebook::title.eq(title))
+                    .execute(tx)?;
+            }
+            Some(_) => {}
+        }
+        Ok(())
+    })
 }

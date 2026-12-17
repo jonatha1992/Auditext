@@ -7,12 +7,15 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::Sender;
-use rusqlite::{Connection, OptionalExtension, params};
+use diesel::prelude::*;
+use diesel::upsert::excluded;
 
 use crate::audio::mic::{
     MicDevice, Recording, capture_microphone, discover_microphones, read_pcm_wav_16k_mono,
 };
 use crate::audio::pcm::{TARGET_SAMPLE_RATE, pcm16_to_le_bytes};
+use crate::db;
+use crate::db::schema::app_settings::dsl as settings;
 use crate::stt::config::discover_stt_config;
 use crate::stt::process::{SttEvent, SttProcess};
 
@@ -330,13 +333,11 @@ fn transcribe_with_vosk(samples: &[i16], stop: &AtomicBool) -> Result<String, St
 }
 
 pub fn load_preferred_microphone(db_path: &Path) -> Option<String> {
-    let conn = Connection::open_with_flags(db_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
-    let value: Option<String> = conn
-        .query_row(
-            "SELECT value FROM app_settings WHERE key = ?1",
-            params![PREFERRED_MICROPHONE_SETTING],
-            |row| row.get(0),
-        )
+    let mut conn = db::open_read_only(db_path).ok()?;
+    let value: Option<String> = settings::app_settings
+        .filter(settings::key.eq(PREFERRED_MICROPHONE_SETTING))
+        .select(settings::value.assume_not_null())
+        .first::<String>(&mut conn)
         .optional()
         .ok()
         .flatten();
@@ -344,18 +345,18 @@ pub fn load_preferred_microphone(db_path: &Path) -> Option<String> {
 }
 
 pub fn save_preferred_microphone(db_path: &Path, microphone_name: &str) -> Result<(), String> {
-    let conn = Connection::open(db_path)
-        .map_err(|e| format!("No se pudo abrir la base de datos: {e}"))?;
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT)",
-        [],
-    )
-    .map_err(|e| format!("No se pudo preparar app_settings: {e}"))?;
-    conn.execute(
-        "INSERT INTO app_settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        params![PREFERRED_MICROPHONE_SETTING, microphone_name],
-    )
-    .map_err(|e| format!("No se pudo guardar el micrófono preferido: {e}"))?;
+    let mut conn =
+        db::open(db_path).map_err(|e| format!("No se pudo abrir la base de datos: {e}"))?;
+    diesel::insert_into(settings::app_settings)
+        .values((
+            settings::key.eq(PREFERRED_MICROPHONE_SETTING),
+            settings::value.eq(microphone_name),
+        ))
+        .on_conflict(settings::key)
+        .do_update()
+        .set(settings::value.eq(excluded(settings::value)))
+        .execute(&mut conn)
+        .map_err(|e| format!("No se pudo guardar el micrófono preferido: {e}"))?;
     Ok(())
 }
 

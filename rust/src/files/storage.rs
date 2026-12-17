@@ -2,22 +2,13 @@
 
 use std::fs;
 use std::path::Path;
-use std::time::Duration;
 
-use rusqlite::{Connection, params};
+use diesel::prelude::*;
+
+use crate::db;
+use crate::db::models::NuevaTranscripcion;
 
 use super::{FileTranscriptionResult, format_time};
-
-const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS transcripciones (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    file_path TEXT UNIQUE,
-    file_name TEXT,
-    duration TEXT,
-    transcription TEXT,
-    summary TEXT,
-    language TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)";
 
 pub fn save_file_transcription(
     db_path: &Path,
@@ -33,22 +24,24 @@ pub fn save_file_transcription(
         fs::create_dir_all(parent)
             .map_err(|err| format!("No se pudo crear carpeta de base de datos: {err}"))?;
     }
-    let conn = Connection::open(db_path)
+    let mut conn = db::open(db_path)
         .map_err(|err| format!("No se pudo abrir la base de datos: {err}"))?;
-    conn.busy_timeout(Duration::from_secs(2))
-        .map_err(|err| format!("Error configurando SQLite: {err}"))?;
-    conn.execute_batch(SCHEMA)
-        .map_err(|err| format!("Error asegurando tabla transcripciones: {err}"))?;
 
-    let file_path = result.path.to_string_lossy().into_owned();
+    let file_path = result.path.to_string_lossy();
     let duration = format_time(result.duration_secs);
-    conn.execute(
-        "INSERT OR REPLACE INTO transcripciones
-         (file_path, file_name, duration, transcription, summary, language)
-         VALUES (?1, ?2, ?3, ?4, '', ?5)",
-        params![file_path, result.file_name, duration, text, result.language],
-    )
-    .map_err(|err| format!("No se pudo guardar la transcripción en historial: {err}"))?;
+    let record = NuevaTranscripcion {
+        file_path: &file_path,
+        file_name: &result.file_name,
+        duration: &duration,
+        transcription: text,
+        summary: "",
+        language: &result.language,
+    };
+    use crate::db::schema::transcripciones::dsl as t;
+    diesel::replace_into(t::transcripciones)
+        .values(&record)
+        .execute(&mut conn)
+        .map_err(|err| format!("No se pudo guardar la transcripción en historial: {err}"))?;
     Ok(())
 }
 
@@ -56,6 +49,10 @@ pub fn save_file_transcription(
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    use diesel::connection::SimpleConnection;
+
+    use crate::db::schema::transcripciones::dsl as t;
 
     #[test]
     fn saves_row_compatible_with_python_schema() {
@@ -65,8 +62,8 @@ mod tests {
         let db = root.join("auditext.db");
 
         let schema = include_str!("../../tests/fixtures/python_schema.sql");
-        let conn = Connection::open(&db).unwrap();
-        conn.execute_batch(schema).unwrap();
+        let mut conn = db::connect(&db).unwrap();
+        conn.batch_execute(schema).unwrap();
         drop(conn);
 
         let res = FileTranscriptionResult {
@@ -83,13 +80,16 @@ mod tests {
         };
         save_file_transcription(&db, &res).unwrap();
 
-        let conn = Connection::open(&db).unwrap();
-        let (name, dur, txt, lang): (String, String, String, String) = conn
-            .query_row(
-                "SELECT file_name, duration, transcription, language FROM transcripciones WHERE file_path = ?1",
-                ["E:/audios/demo.mp3"],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )
+        let mut conn = db::open_read_only(&db).unwrap();
+        let (name, dur, txt, lang): (String, String, String, String) = t::transcripciones
+            .filter(t::file_path.eq("E:/audios/demo.mp3"))
+            .select((
+                t::file_name.assume_not_null(),
+                t::duration.assume_not_null(),
+                t::transcription.assume_not_null(),
+                t::language.assume_not_null(),
+            ))
+            .first(&mut conn)
             .unwrap();
         assert_eq!(name, "demo.mp3");
         assert_eq!(dur, "01:15");

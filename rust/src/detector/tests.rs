@@ -334,3 +334,30 @@ fn turn_tracker_handles_silence_thresholds_orphans_and_single_emission() {
     assert!(!turn3.question.to_lowercase().contains("muy buena respuesta"));
     assert!(turn3.question.to_lowercase().contains("sobreajuste"));
 }
+
+#[test]
+fn question_followed_by_command_keeps_both() {
+    let marked = "¿Qué pasa si suben las métricas de entrenamiento y validación o baja la pérdida en ambas? Explicá el descenso del gradiente.";
+    let plain = "Qué pasa si suben las métricas de entrenamiento y validación o baja la pérdida en ambas. Explicá el descenso del gradiente";
+    for text in [marked, plain] {
+        let question = super::rules::interpret_question_candidate(text, "IA", true).question;
+        assert!(question.contains("pérdida en ambas"), "{question}");
+        assert!(question.contains("descenso del gradiente"), "{question}");
+    }
+}
+
+#[test]
+fn two_endpoints_in_a_row_produce_two_turns() {
+    let mut tracker = super::tracker::TurnTracker::new("IA");
+    let now = std::time::Instant::now();
+    let first = tracker.on_endpoint("¿Qué pasa si suben las métricas de entrenamiento y validación o baja la pérdida en ambas?", now);
+    let second = tracker.on_endpoint("Explicá el descenso del gradiente.", now + std::time::Duration::from_secs(1));
+    let super::tracker::TurnAction::Accepted(_) = first else { panic!("{first:?}") };
+    let super::tracker::TurnAction::Accepted(merged) = second else { panic!("{second:?}") };
+    assert!(merged.question.contains("pérdida en ambas"), "{}", merged.question);
+    assert!(merged.question.contains("descenso del gradiente"), "{}", merged.question);
+
+    let later = tracker.on_endpoint("¿Qué es una red neuronal convolucional?", now + std::time::Duration::from_secs(20));
+    let super::tracker::TurnAction::Accepted(alone) = later else { panic!("{later:?}") };
+    assert!(!alone.question.contains("gradiente"), "{}", alone.question);
+}
