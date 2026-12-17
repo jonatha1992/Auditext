@@ -1,0 +1,3 @@
+[00:00 - 00:05] Primera línea con acentos: áéíóú y ñ.
+Línea intermedia sin marca de tiempo.
+[01:23 - 01:45] Segunda línea: Ñandú y canción.

@@ -34,8 +34,8 @@ git clone https://github.com/jonatha1992/AudioText.git
 cd AudioText
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
-python main.py
+pip install -r python/requirements.txt
+python python/main.py
 ```
 
 ### Gemini (opcional)
@@ -99,39 +99,48 @@ formato del reconocimiento, lo que mejora la compatibilidad con micrófonos USB.
 
 ```
 AudioText/
-├── main.py                     # Entry point
-├── config.py                   # Logging, ffmpeg, DI container
-├── requirements.txt            # Dependencias pip
-├── AudioText.spec              # PyInstaller spec
-├── .env.example                # Template para Gemini keys
-│
-├── core/                       # Dominio (entidades, interfaces)
-├── presentation/               # GUI (views, controllers)
-├── infrastructure/             # Implementaciones (servicios, repos, audio)
-├── tests/                      # Tests unitarios y smoke
-├── hooks/                      # PyInstaller runtime hook
-├── icons/                      # Icono de la app
-├── data/                       # Audios de sesiones
-├── ffmpeg/                     # Binarios FFmpeg
-├── Audios/                     # Samples de prueba
-└── pretrained_models/          # Modelo speaker recognition
+├── python/                     # App Python: main.py, config.py, paquetes, tests y AudioText.spec
+├── rust/                       # App nativa Rust (Resolver, En vivo, Historial, Archivos, etc.)
+├── design/                     # Tokens compartidos y referencias visuales
+├── docs/                       # Mapa del código, decisiones y notas
+├── logs/                       # Bitácora de errores y auditoría Rust
+├── .vscode/                    # Lanzadores F5 y tareas para ambos lenguajes
+├── .env.example                # Plantilla de configuración
+├── data/, Audios/, ffmpeg/     # Recursos locales compartidos
+└── auditext.db, .env, .cache/  # Datos compartidos: historial, claves, índices, modelos
 ```
+
+Rust resuelve las rutas de datos en `rust/src/paths.rs`, en este orden: `AUDITEXT_HOME`, carpeta del ejecutable y carpetas superiores. Python lo hace en `python/core/paths.py`. VS Code se abre en la raíz: F5 tiene **Iniciar Auditext** (Python) y **Resolver Rust**.
 
 ## 🛠️ Desarrollo
 
 ```bash
 # Headless smoke test
-.venv\Scripts\python.exe -c "import tkinter as tk; from presentation.views.interfaz import crear_interfaz; r=tk.Tk(); crear_interfaz(r); r.update(); print('OK'); r.destroy()"
+PYTHONPATH=python .venv\Scripts\python.exe -c "import tkinter as tk; from presentation.views.interfaz import crear_interfaz; r=tk.Tk(); crear_interfaz(r); r.update(); print('OK'); r.destroy()"
 
 # Tests
-.venv\Scripts\python.exe -m pytest tests/
+.venv\Scripts\python.exe -m pytest python/tests/
 
 # Smoke test Gemini Live
-.venv\Scripts\python.exe tests\smoke_live_connect.py
+.venv\Scripts\python.exe python\tests\smoke_live_connect.py
 
-# Build con PyInstaller
-.venv\Scripts\pyinstaller AudioText.spec
+# Tests y build Python desde la raíz
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m PyInstaller --workpath build --distpath dist/windows python/AudioText.spec
+
+# Rust
+cd rust
+cargo test --locked
+cargo clippy --all-targets -- -D warnings
 ```
+
+## 🦀 App Rust (en migración)
+
+La app nativa Rust convive con la de Python sobre la misma base `auditext.db` y los mismos índices. Resolver ya tiene **Detener → Iniciar** (`rust/src/ui/session_control.rs`), botón **Guardar** que escribe en `transcripciones` y en `.txt` (`rust/src/history.rs`), barra lateral que se colapsa por debajo de 860 pt (`rust/src/ui/nav.rs`) y el flag de prueba `--test-stop-restart`.
+
+La auditoría de paridad contra Python está en `logs/AUDITORIA-RUST.md`: 51 hallazgos, 5 graves arreglados (Historial ya no borra el audio, En vivo vacía los eventos antes de detener, Entrevista con Reintentar/Descartar, Importar NotebookLM se destraba solo, Probar micrófono corta a los 90 s) y 46 pendientes. `cargo test`: 123 tests; clippy 0.
+
+Pendiente de interfaz: microinteracciones (spinner de carga, avisos tipo toast, animaciones cortas). Python tiene toasts y Rust no; Claude define el diseño antes de implementarlo. Fase 8: una pantalla de Python se retira solo cuando Jonatan la probó en Rust.
 
 ## 📄 Licencia
 

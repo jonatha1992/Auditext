@@ -1,0 +1,1 @@
+La consigna pide ENUMERAR. R es la lista de elementos dicha de corrido, no una definición del conjunto. Si el examinador pidió una cantidad, dá esa cantidad.

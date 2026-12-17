@@ -1,0 +1,1 @@
+La consigna pide CONTRASTAR. R tiene que oponer los dos elementos en la misma frase (uno hace esto, el otro hace aquello), no definir cada uno por separado. El criterio de comparación va explícito.

@@ -1,0 +1,67 @@
+[
+  {
+    "name": "resolver_full_with_keywords_and_ideas",
+    "raw": "R: La **función de utilidad** es un puntaje que el agente le pone a cada estado según qué tan bueno le resulta.\nA: \nP: Qué es una función de utilidad\nI: puntaje por estado; elección de mejor acción; agente racional",
+    "pregunta_es": "Qué es una función de utilidad",
+    "answer_plain": "La función de utilidad es un puntaje que el agente le pone a cada estado según qué tan bueno le resulta.",
+    "details_plain": "",
+    "answer_marked": "La **función de utilidad** es un puntaje que el agente le pone a cada estado según qué tan bueno le resulta.",
+    "details_marked": "",
+    "ideas_clave": [
+      "puntaje por estado",
+      "elección de mejor acción",
+      "agente racional"
+    ]
+  },
+  {
+    "name": "examen_oral_with_examples_and_latex",
+    "raw": "R: El **F1** combina precisión y recall como $\\frac{2 \\cdot P \\cdot R}{P + R}$ para balancear falsos positivos y negativos.\nA: Por ejemplo, en detección de fraude un F1 alto evita perder casos reales sin disparar alertas falsas. Otro caso: si las clases están balanceadas, conviene mirar también exactitud.\nP: Explicar cómo funciona la métrica F1\nI: precisión; recall; media armónica; cuarta idea descartada",
+    "pregunta_es": "Explicar cómo funciona la métrica F1",
+    "answer_plain": "El F1 combina precisión y recall como 2 por P por R sobre P + R para balancear falsos positivos y negativos.",
+    "details_plain": "• Por ejemplo, en detección de fraude un F1 alto evita perder casos reales sin disparar alertas falsas.\n• Otro caso: si las clases están balanceadas, conviene mirar también exactitud.",
+    "answer_marked": "El **F1** combina precisión y recall como 2 por P por R sobre P + R para balancear falsos positivos y negativos.",
+    "details_marked": "• Por ejemplo, en detección de fraude un F1 alto evita perder casos reales sin disparar alertas falsas.\n• Otro caso: si las clases están balanceadas, conviene mirar también exactitud.",
+    "ideas_clave": [
+      "precisión",
+      "recall",
+      "media armónica"
+    ]
+  },
+  {
+    "name": "fullwidth_colon_and_sqrt_operators",
+    "raw": "R：La distancia es \\sqrt{x} \\leq \\infty y \\mathrm{gcd}(a,b) \\mid c.\nP：Cálculo de distancia y divisibilidad\nI：raíz cuadrada; divisibilidad",
+    "pregunta_es": "Cálculo de distancia y divisibilidad",
+    "answer_plain": "La distancia es raíz de x menor o igual que infinito y gcd(a,b) divide a c.",
+    "details_plain": "",
+    "answer_marked": "La distancia es raíz de x menor o igual que infinito y gcd(a,b) divide a c.",
+    "details_marked": "",
+    "ideas_clave": [
+      "raíz cuadrada",
+      "divisibilidad"
+    ]
+  },
+  {
+    "name": "json_fenced_fallback",
+    "raw": "```json\n{\"pregunta_es\": \"Qué es un hiperparámetro\", \"respuestas\": [\"Es un valor que elegís antes de entrenar el modelo, como la tasa de aprendizaje.\", \"Por ejemplo, la profundidad máxima de un árbol.\"], \"ideas_clave\": [\"configuración previa\", \"no se aprende en entrenamiento\", \"validación cruzada\"]}\n```",
+    "pregunta_es": "Qué es un hiperparámetro",
+    "answer_plain": "Es un valor que elegís antes de entrenar el modelo, como la tasa de aprendizaje.",
+    "details_plain": "Por ejemplo, la profundidad máxima de un árbol.",
+    "answer_marked": "Es un valor que elegís antes de entrenar el modelo, como la tasa de aprendizaje.",
+    "details_marked": "Por ejemplo, la profundidad máxima de un árbol.",
+    "ideas_clave": [
+      "configuración previa",
+      "no se aprende en entrenamiento",
+      "validación cruzada"
+    ]
+  },
+  {
+    "name": "a_without_r_dropped",
+    "raw": "A: Por ejemplo, esto no debería salir sin R.\nP: Pregunta sin R",
+    "pregunta_es": "Pregunta sin R",
+    "answer_plain": "",
+    "details_plain": "",
+    "answer_marked": "",
+    "details_marked": "",
+    "ideas_clave": []
+  }
+]

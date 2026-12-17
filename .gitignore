@@ -97,3 +97,9 @@ data/audios/
 .atl/skill-registry.md
 
 .tmp-ui-audit/
+
+# Checkout anterior conservado localmente
+/resolver-rs/
+
+# Fixture de paridad de SQLite
+!/rust/tests/fixtures/python_schema.sql
