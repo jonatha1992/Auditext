@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditext · Entrevista</title>
+<style>
+:root{
+  --bg:#121316; --sidebar:#0e0f11; --surface:#1a1b1f; --sunken:#0f1012; --line:#2b2d33;
+  --text:#ecedef; --muted:#a3a6ad; --faint:#8a8d95;
+  --accent:#3db58c; --accent-hover:#52c79d; --on-accent:#07140f; --sel:#1e2a26;
+  --danger:#f2666f; --warn:#e4a94b;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --fs-chico:12px; --fs-cuerpo:14px; --fs-titulo:17px; --fs-respuesta:19px; --fs-display:22px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r-control:6px; --t:150ms;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:var(--fs-cuerpo)/1.5 var(--font);background:var(--bg);color:var(--text);overflow:hidden}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+select,input,textarea{font:inherit;color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+main{display:grid;grid-template-rows:auto 1fr;height:100vh;min-width:0;min-height:0}
+.cab{display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s5);border-bottom:1px solid var(--line)}
+.cab h1{font-size:var(--fs-display);font-weight:650;line-height:1.2}
+.estado{display:flex;align-items:center;gap:var(--s2);color:var(--muted);font-size:var(--fs-chico);margin-left:var(--s2)}
+.estado.error{color:var(--danger)}
+.estado .sep{color:var(--faint)}
+.tiempo{font-variant-numeric:tabular-nums;color:var(--text)}
+.cab .acciones{margin-left:auto;display:flex;gap:var(--s2)}
+
+.indicador{flex:none}
+.indicador.punto{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.indicador.punto.escuchando{background:var(--danger);animation:lat 1.6s ease-in-out infinite}
+.indicador.punto.error{background:var(--danger)}
+.indicador.punto.ok{background:var(--accent)}
+.indicador.spinner{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--warn);animation:girar .7s linear infinite}
+@keyframes lat{50%{opacity:.35}}
+@keyframes girar{to{transform:rotate(360deg)}}
+
+.btn{display:inline-flex;align-items:center;gap:var(--s2);height:36px;padding:0 var(--s4);border-radius:var(--r-control);border:1px solid var(--line);background:var(--surface);font-weight:600;white-space:nowrap;transition:background var(--t),border-color var(--t),transform var(--t)}
+.btn:hover{border-color:var(--faint)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:disabled:hover{border-color:var(--line)}
+.btn.primario{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primario:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.peligro{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 50%,var(--line))}
+.btn.peligro:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.btn.chico{height:36px;padding:0 var(--s3);font-weight:500;color:var(--muted);border-color:transparent;background:none}
+.btn.chico:hover{color:var(--text);background:var(--surface)}
+
+.cuerpo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);min-height:0}
+.coach{display:flex;flex-direction:column;padding:var(--s5) var(--s6) var(--s5);gap:var(--s5);min-height:0;overflow:auto}
+.rotulo{font-size:var(--fs-chico);font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:var(--s2)}
+.pregunta p{font-size:var(--fs-titulo);line-height:1.45;max-width:62ch}
+.pregunta p.vacio{color:var(--muted)}
+.pregunta .meta{color:var(--faint);font-size:var(--fs-chico);margin-top:var(--s1)}
+.respuesta{border-top:1px solid var(--line);padding-top:var(--s5);flex:1;display:flex;flex-direction:column;min-height:0}
+.respuesta .rotulo{color:var(--accent)}
+.respuesta p{font-size:var(--fs-respuesta);line-height:1.6;max-width:60ch}
+.respuesta p.vacio{color:var(--muted)}
+.respuesta mark{background:none;color:var(--text);font-weight:650}
+.cursor{display:inline-block;width:2px;height:1.05em;background:var(--accent);vertical-align:-.15em;margin-left:2px;animation:lat 1s steps(2) infinite}
+.herr{display:flex;gap:var(--s2);margin:auto calc(-1*var(--s6)) calc(-1*var(--s5));padding:var(--s3) var(--s6);border-top:1px solid var(--line);flex-wrap:wrap;align-items:center;min-height:57px}
+
+.trans{border-left:1px solid var(--line);background:var(--sunken);display:grid;grid-template-rows:auto 1fr auto;min-height:0}
+.trans .rotulo{padding:var(--s5) var(--s5) var(--s3);margin:0}
+.lista{overflow:auto;padding:0 var(--s5) var(--s5);display:flex;flex-direction:column;gap:var(--s4);min-height:0}
+.lista .vacio{color:var(--muted)}
+.turno{display:grid;grid-template-columns:44px 1fr;gap:var(--s3)}
+.turno time{color:var(--faint);font-size:var(--fs-chico);font-variant-numeric:tabular-nums;padding-top:2px}
+.turno b{display:block;font-size:var(--fs-chico);font-weight:600;color:var(--muted)}
+.turno.yo b{color:var(--accent)}
+.turno.en-curso p{color:var(--muted)}
+.pie{min-height:57px;display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);border-top:1px solid var(--line);color:var(--muted);font-size:var(--fs-chico)}
+.pie .fuente{display:flex;align-items:center;gap:var(--s2)}
+.medidor{display:flex;gap:2px;align-items:flex-end;height:14px;margin-left:auto}
+.medidor i{width:3px;background:var(--accent);border-radius:1px}
+
+.prep{overflow:auto;min-height:0;padding:var(--s5) var(--s6)}
+.prep-card{max-width:640px;display:flex;flex-direction:column;gap:var(--s4)}
+.prep-card h2{font-size:var(--fs-titulo);font-weight:650;line-height:1.3}
+.prep-card .sub{color:var(--muted);font-size:var(--fs-chico);margin-top:calc(-1*var(--s2))}
+.campo{display:flex;flex-direction:column;gap:var(--s1)}
+.campo label{font-size:var(--fs-chico);font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.campo select,.campo input,.campo textarea{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-control);padding:0 var(--s3);height:36px;min-width:0;width:100%}
+.campo textarea{height:110px;padding:var(--s2) var(--s3);resize:vertical;line-height:1.5}
+.campo select{appearance:none;cursor:pointer}
+.campo select:focus-visible,.campo input:focus-visible,.campo textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.prep-acciones{display:flex;justify-content:flex-end;margin-top:var(--s2)}
+
+.cierre{overflow:auto;min-height:0;padding:var(--s5) var(--s6)}
+.cierre-card{max-width:640px;border-top:1px solid var(--line);padding-top:var(--s5);display:flex;flex-direction:column;gap:var(--s3)}
+.cierre-card h2{font-size:var(--fs-titulo);font-weight:650}
+.cierre-card p{color:var(--muted)}
+.cierre-card .hint{color:var(--accent);font-size:var(--fs-chico)}
+.cierre-acciones{display:flex;gap:var(--s2);margin-top:var(--s2)}
+
+.bridge{position:fixed;top:0;left:0;right:0;z-index:50;padding:var(--s2) var(--s5);background:var(--sunken);border-bottom:1px solid var(--danger);color:var(--danger);font-size:var(--fs-chico)}
+
+@media (max-width:900px){
+  .cab{padding:var(--s3) var(--s4);gap:var(--s3)}
+  .cab h1{font-size:var(--fs-titulo)}
+  .coach{padding:var(--s4)}
+  .herr{margin:auto calc(-1*var(--s4)) calc(-1*var(--s4));padding:var(--s3) var(--s4)}
+  .cuerpo{grid-template-columns:minmax(0,1fr)}
+  .trans{border-left:0;border-top:1px solid var(--line)}
+  .trans .rotulo,.lista,.pie{padding-left:var(--s4);padding-right:var(--s4)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-voz" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-otra" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+</svg>
+
+<main>
+  <header class="cab">
+    <h1>Entrevista</h1>
+    <div class="estado" id="estado" role="status">
+      <span class="indicador punto" id="estado-indicador" aria-hidden="true"></span>
+      <span id="estado-texto">Preparación</span>
+      <span class="sep" id="estado-sep" hidden>·</span>
+      <span class="tiempo" id="estado-tiempo" hidden></span>
+    </div>
+    <div class="acciones">
+      <button class="btn" id="btn-pausar" hidden><svg><use href="#i-pausa"/></svg>Pausar</button>
+      <button class="btn peligro" id="btn-terminar" hidden><svg><use href="#i-stop"/></svg>Terminar sesión</button>
+    </div>
+  </header>
+
+  <section class="prep" id="vista-preparacion" aria-label="Preparación">
+    <div class="prep-card">
+      <h2>Prepará la entrevista</h2>
+      <p class="sub">Elegí el modo, pegá tu CV y empezá. Al terminar, la entrevista queda en Historial con audio.</p>
+      <div class="campo">
+        <label for="campo-modo">Modo de sesión</label>
+        <select id="campo-modo"></select>
+      </div>
+      <div class="campo">
+        <label for="campo-idioma">Idioma de las respuestas</label>
+        <select id="campo-idioma"></select>
+      </div>
+      <div class="campo">
+        <label for="campo-contexto">CV / contexto</label>
+        <textarea id="campo-contexto" placeholder="Pegá tu CV o el contexto de la sesión (puesto, empresa, tema a practicar...)."></textarea>
+      </div>
+      <div class="prep-acciones">
+        <button class="btn primario" id="btn-comenzar"><svg><use href="#i-play"/></svg>Comenzar</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="cuerpo" id="vista-activo" hidden>
+    <section class="coach" aria-label="Asistente">
+      <div class="pregunta">
+        <div class="rotulo">Pregunta detectada</div>
+        <p id="pregunta-texto">Esperando al entrevistador…</p>
+        <div class="meta" id="pregunta-meta" hidden></div>
+      </div>
+      <div class="respuesta">
+        <div class="rotulo">Respuesta sugerida</div>
+        <p id="respuesta-texto"></p>
+        <div class="herr">
+          <button class="btn" id="btn-copiar"><svg><use href="#i-copiar"/></svg><span id="btn-copiar-label">Copiar</span></button>
+          <button class="btn chico" id="btn-leer"><svg><use href="#i-voz"/></svg>Leer en voz alta</button>
+          <button class="btn chico" id="btn-otra"><svg><use href="#i-otra"/></svg>Otra versión</button>
+        </div>
+      </div>
+    </section>
+    <aside class="trans" aria-label="Transcripción">
+      <div class="rotulo">Transcripción</div>
+      <div class="lista" id="transcripcion"></div>
+      <div class="pie">
+        <div class="fuente"><svg><use href="#i-mic"/></svg><span id="fuente">Sistema + micrófono</span></div>
+        <div class="medidor" id="medidor" aria-hidden="true"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="cierre" id="vista-cerrando" aria-label="Cierre" hidden>
+    <div class="cierre-card">
+      <h2>Entrevista lista</h2>
+      <p id="cierre-resumen"></p>
+      <p class="hint" id="cierre-hint">El audio se está guardando en Historial para que puedas escucharlo.</p>
+      <div class="cierre-acciones">
+        <button class="btn primario" id="btn-guardar">Guardar con nombre</button>
+        <button class="btn" id="btn-nueva">Nueva entrevista</button>
+        <button class="btn chico" id="btn-descartar">Descartar</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="bridge" id="bridge-status" role="alert" hidden></div>
+
+<script>
+"use strict";
+(function () {
+  // Contrato con pywebview.api (la API Python expone estos métodos):
+  //   poll() -> state | null
+  //   start_session({modo, idioma, contexto}) · toggle_pause() · finish_session()
+  //   copy_answer() · read_aloud() · another_version()
+  //   save_session() · reset_session() · discard_session()
+  // state = { phase: "preparacion"|"activo"|"cerrando",
+  //           header: { status, label?, tiempo? },
+  //           pregunta: { texto, meta? }, respuesta: { clave, texto, streaming },
+  //           transcripcion: [{ hora, hablante:"entrevistador"|"vos", texto, en_curso? }],
+  //           fuente, nivel: [..], modos?, idiomas?, contexto?, resumen?, hint? }
+
+  const $ = (id) => document.getElementById(id);
+  const DEFAULT_MODOS = [
+    { label: "Entrevista laboral", value: "entrevista" },
+    { label: "Práctica de idioma", value: "practica" },
+    { label: "Conversación general", value: "general" },
+    { label: "Simulacro con IA", value: "simulacro" },
+  ];
+  const DEFAULT_IDIOMAS = [
+    { label: "Español", value: "es" },
+    { label: "Inglés", value: "en" },
+    { label: "El del examinador (automático)", value: "auto" },
+  ];
+
+  function demoVariant() {
+    const m = /[?&#]demo(?:=([a-z]+))?/.exec(location.search + location.hash);
+    return m ? (m[1] || "activo") : null;
+  }
+
+  function mockBridge(variante) {
+    const log = (...a) => console.log("[mock pywebview]", ...a);
+    const noop = (metodo) => async () => log(metodo + "()");
+    if (!variante) {
+      log("pywebview.api no disponible; vista previa sin datos.");
+      return {
+        poll: async () => null,
+        start_session: noop("start_session"), toggle_pause: noop("toggle_pause"), finish_session: noop("finish_session"),
+        copy_answer: noop("copy_answer"), read_aloud: noop("read_aloud"), another_version: noop("another_version"),
+        save_session: noop("save_session"), reset_session: noop("reset_session"), discard_session: noop("discard_session"),
+      };
+    }
+    const state = variante === "preparacion" ? DEMO_PREP
+      : variante === "cerrando" ? DEMO_CIERRE
+      : DEMO_ACTIVO;
+    log("modo demo:", variante);
+    return {
+      poll: async () => state,
+      comenzar: noop("comenzar"), pausar: noop("pausar"), terminar: noop("terminar"),
+      copiar: noop("copiar"), leer: noop("leer"), otra_version: noop("otra_version"),
+      guardar: noop("guardar"), nueva_entrevista: noop("nueva_entrevista"), descartar: noop("descartar"),
+    };
+  }
+
+  let polling = false;
+
+  function render(state) {
+    if (!state) return;
+    renderHeader(state.header);
+    renderFase(state.phase, state);
+  }
+
+  function renderFase(phase, state) {
+    const fases = { preparacion: "vista-preparacion", activo: "vista-activo", cerrando: "vista-cerrando" };
+    for (const [clave, id] of Object.entries(fases)) $(id).hidden = clave !== phase;
+    $("btn-pausar").hidden = phase !== "activo";
+    $("btn-terminar").hidden = phase !== "activo";
+    if (phase === "activo") renderActivo(state);
+    else if (phase === "cerrando") renderCerrando(state);
+    else renderPreparacion(state);
+  }
+
+  function renderHeader(h) {
+    const status = (h && h.status) || "preparando";
+    const labels = { preparando: "Preparación", escuchando: "Escuchando", pausada: "En pausa", procesando: "Procesando…", error: "Error", finalizada: "Entrevista lista" };
+    const indicador = $("estado-indicador");
+    indicador.className = "indicador";
+    if (status === "procesando") indicador.classList.add("spinner");
+    else {
+      indicador.classList.add("punto");
+      if (status === "escuchando") indicador.classList.add("escuchando");
+      else if (status === "error") indicador.classList.add("error");
+      else if (status === "finalizada") indicador.classList.add("ok");
+    }
+    $("estado").classList.toggle("error", status === "error");
+    $("estado-texto").textContent = (h && h.label) || labels[status] || labels.preparando;
+    const t = h && h.tiempo;
+    $("estado-sep").hidden = !t;
+    $("estado-tiempo").hidden = !t;
+    $("estado-tiempo").textContent = t || "";
+  }
+
+  function renderPreparacion(state) {
+    const modos = state && state.modos && state.modos.length ? state.modos : DEFAULT_MODOS;
+    const idiomas = state && state.idiomas && state.idiomas.length ? state.idiomas : DEFAULT_IDIOMAS;
+    llenarSelect("campo-modo", modos);
+    llenarSelect("campo-idioma", idiomas);
+    if (state && typeof state.contexto === "string") $("campo-contexto").value = state.contexto;
+  }
+
+  function llenarSelect(id, opciones) {
+    const sel = $(id);
+    const previo = sel.value;
+    sel.textContent = "";
+    for (const op of opciones) {
+      const o = document.createElement("option");
+      o.value = op.value;
+      o.textContent = op.label;
+      sel.appendChild(o);
+    }
+    if (opciones.some((op) => op.value === previo)) sel.value = previo;
+  }
+
+  function renderActivo(state) {
+    const p = state.pregunta || {};
+    const pTexto = $("pregunta-texto");
+    if (p.texto) { pTexto.textContent = p.texto; pTexto.classList.remove("vacio"); }
+    else { pTexto.textContent = "Esperando al entrevistador…"; pTexto.classList.add("vacio"); }
+    const meta = $("pregunta-meta");
+    meta.hidden = !p.meta;
+    meta.textContent = p.meta || "";
+
+    const r = state.respuesta || {};
+    const rTexto = $("respuesta-texto");
+    rTexto.textContent = "";
+    if (r.clave || r.texto) {
+      rTexto.classList.remove("vacio");
+      const mark = document.createElement("mark");
+      mark.textContent = r.clave || "";
+      rTexto.appendChild(mark);
+      rTexto.appendChild(document.createTextNode(r.texto || ""));
+    } else {
+      rTexto.classList.add("vacio");
+      rTexto.textContent = "Aparecerá cuando detectemos una pregunta.";
+    }
+    const cursor = document.createElement("span");
+    cursor.className = "cursor";
+    cursor.hidden = !r.streaming;
+    rTexto.appendChild(cursor);
+    $("btn-copiar").disabled = !!r.streaming;
+
+    const lista = $("transcripcion");
+    lista.textContent = "";
+    const turnos = state.transcripcion || [];
+    if (!turnos.length) {
+      const vacio = document.createElement("div");
+      vacio.className = "vacio";
+      vacio.textContent = "La transcripción aparece acá a medida que hablan.";
+      lista.appendChild(vacio);
+    }
+    for (const t of turnos) lista.appendChild(crearTurno(t));
+
+    $("fuente").textContent = state.fuente || "Sistema + micrófono";
+    renderMedidor(state.nivel);
+  }
+
+  function crearTurno(t) {
+    const turno = document.createElement("div");
+    turno.className = "turno" + (t.hablante === "vos" ? " yo" : "") + (t.en_curso ? " en-curso" : "");
+    const time = document.createElement("time");
+    time.textContent = t.hora || "";
+    const cuerpo = document.createElement("div");
+    const b = document.createElement("b");
+    b.textContent = t.hablante === "vos" ? "Vos" : "Entrevistador";
+    const p = document.createElement("p");
+    p.textContent = t.texto || "";
+    if (t.en_curso) {
+      const cur = document.createElement("span");
+      cur.className = "cursor";
+      p.appendChild(cur);
+    }
+    cuerpo.appendChild(b);
+    cuerpo.appendChild(p);
+    turno.appendChild(time);
+    turno.appendChild(cuerpo);
+    return turno;
+  }
+
+  function renderMedidor(nivel) {
+    const medidor = $("medidor");
+    medidor.textContent = "";
+    const valores = Array.isArray(nivel) && nivel.length ? nivel : [4, 6, 5, 8, 4];
+    for (const v of valores) {
+      const i = document.createElement("i");
+      i.style.height = Math.max(3, Math.min(13, Number(v) || 4)) + "px";
+      medidor.appendChild(i);
+    }
+  }
+
+  function renderCerrando(state) {
+    $("cierre-resumen").textContent = (state && state.resumen) || "";
+    $("cierre-hint").textContent = (state && state.hint) || "El audio se está guardando en Historial para que puedas escucharlo.";
+  }
+
+  function mostrarError(err) {
+    const el = $("bridge-status");
+    el.textContent = "Se perdió la conexión con el asistente. Reintentando…";
+    el.hidden = false;
+    if (err) console.error("[bridge]", err);
+  }
+  function ocultarError() {
+    const el = $("bridge-status");
+    if (!el.hidden) el.hidden = true;
+  }
+
+  async function poll() {
+    if (polling) return null;
+    polling = true;
+    try {
+      const state = await bridge.poll();
+      if (state) render(state);
+      ocultarError();
+      return state;
+    } catch (err) {
+      mostrarError(err);
+      return null;
+    } finally {
+      polling = false;
+    }
+  }
+
+  async function accion(metodo, ...args) {
+    try {
+      await bridge[metodo](...args);
+    } catch (err) {
+      mostrarError(err);
+      return;
+    }
+    poll();
+  }
+
+  function wireEvents() {
+    $("btn-comenzar").addEventListener("click", () => accion("start_session", {
+      modo: $("campo-modo").value,
+      idioma: $("campo-idioma").value,
+      contexto: $("campo-contexto").value.trim(),
+    }));
+    $("btn-pausar").addEventListener("click", () => accion("toggle_pause"));
+    $("btn-terminar").addEventListener("click", () => accion("finish_session"));
+    $("btn-leer").addEventListener("click", () => accion("read_aloud"));
+    $("btn-otra").addEventListener("click", () => accion("another_version"));
+    $("btn-guardar").addEventListener("click", () => accion("save_session"));
+    $("btn-nueva").addEventListener("click", () => accion("reset_session"));
+    $("btn-descartar").addEventListener("click", () => accion("discard_session"));
+    $("btn-copiar").addEventListener("click", async () => {
+      await accion("copy_answer");
+      const label = $("btn-copiar-label");
+      label.textContent = "Copiado";
+      setTimeout(() => { label.textContent = "Copiar"; }, 1500);
+    });
+  }
+
+  const DEMO_ACTIVO = {
+    phase: "activo",
+    header: { status: "escuchando", label: "Escuchando", tiempo: "12:48 min" },
+    pregunta: {
+      texto: "¿Cómo manejarías la caída de un servicio en producción un viernes a la tarde, cuando ya casi no queda nadie del equipo?",
+      meta: "Entrevistador · hace 6 s",
+    },
+    respuesta: {
+      clave: "Primero contener el daño",
+      texto: ": confirmo el alcance con las métricas y, si hay un despliegue reciente, lo revierto antes de buscar la causa. Después aviso al equipo y a quien dependa del servicio, con un mensaje corto de qué pasó y cuándo vuelvo a informar. Una vez estable, escribo el análisis posterior para que no se repita.",
+      streaming: false,
+    },
+    transcripcion: [
+      { hora: "12:21", hablante: "entrevistador", texto: "Contame un poco de tu experiencia con sistemas distribuidos." },
+      { hora: "12:29", hablante: "vos", texto: "Los últimos tres años trabajé en una plataforma de pagos con colas y réplicas de lectura." },
+      { hora: "12:41", hablante: "entrevistador", texto: "Perfecto. ¿Y cómo manejarías la caída de un servicio en producción un viernes a la tarde?" },
+      { hora: "12:47", hablante: "entrevistador", texto: "Cuando ya casi no queda nadie del equipo", en_curso: true },
+    ],
+    fuente: "Sistema + micrófono",
+    nivel: [5, 10, 7, 13, 4],
+  };
+  const DEMO_PREP = {
+    phase: "preparacion",
+    header: { status: "preparando", label: "Preparación" },
+    contexto: "",
+  };
+  const DEMO_CIERRE = {
+    phase: "cerrando",
+    header: { status: "finalizada", label: "Entrevista lista" },
+    resumen: "Entrevistador: 38 palabras · Vos: 21 palabras.",
+    hint: "El audio se está guardando en Historial para que puedas escucharlo.",
+  };
+
+  const variante = demoVariant();
+  const api = (typeof pywebview !== "undefined" && pywebview.api) ? pywebview.api : null;
+  const bridge = api || mockBridge(variante);
+
+  function boot() {
+    llenarSelect("campo-modo", DEFAULT_MODOS);
+    llenarSelect("campo-idioma", DEFAULT_IDIOMAS);
+    wireEvents();
+    if (variante) {
+      render(variante === "preparacion" ? DEMO_PREP : variante === "cerrando" ? DEMO_CIERRE : DEMO_ACTIVO);
+    } else {
+      render({ phase: "preparacion", header: { status: "preparando" } });
+    }
+    poll();
+    setInterval(poll, 1000);
+  }
+
+  window.render = render;
+  window.poll = poll;
+
+  boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+Ejemplo de tono — Mal: «La función de utilidad es una medida numérica que asigna a cada estado un valor de deseabilidad; es fundamental para maximizar su desempeño.» Bien: «La función de utilidad es básicamente un puntaje que el agente le pone a cada situación según qué tan buena le resulta. O sea, entre varias acciones elige la que lo lleva al estado con mejor puntaje.»

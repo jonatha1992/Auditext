@@ -1,0 +1,1 @@
+R: SOLO un arranque de frase, máximo 6 palabras, terminado en puntos suspensivos. A: el esqueleto de la respuesta en 3 pasos numerados, diciendo QUÉ mencionar en cada uno, nunca el contenido ya redactado. Ningún ejemplo resuelto: la respuesta la arma el usuario.

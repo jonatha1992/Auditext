@@ -5,13 +5,12 @@
       "name": "Iniciar Auditext",
       "type": "debugpy",
       "request": "launch",
-      "program": "${workspaceFolder}/main.py",
+      "program": "${workspaceFolder}/python/main.py",
       "python": "${workspaceFolder}/.venv/Scripts/python.exe",
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
       "justMyCode": true,
       "env": {
-        "PYTHONPATH": "${workspaceFolder}",
         "PYTHONUTF8": "1",
         "PYGAME_HIDE_SUPPORT_PROMPT": "1",
         "PYDEVD_USE_SYS_MONITORING": "false",
@@ -19,22 +18,40 @@
       }
     },
     {
-      // Compila con PyInstaller (respaldando la base) y despues abre el .exe.
-      // Tarda varios minutos: empaqueta Whisper small, ffmpeg y customtkinter.
       "name": "Compilar y abrir AudioText.exe",
       "type": "node-terminal",
       "request": "launch",
-      "command": "./dist/AudioText/AudioText.exe",
+      "command": "./dist/windows/AudioText/AudioText.exe",
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "Compilar Auditext (con respaldo)"
     },
     {
-      // Abre el ejecutable ya compilado, sin volver a compilar.
       "name": "Abrir AudioText.exe compilado",
       "type": "node-terminal",
       "request": "launch",
-      "command": "./dist/AudioText/AudioText.exe",
+      "command": "./dist/windows/AudioText/AudioText.exe",
       "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Resolver Rust",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "./rust/target/release/resolver-rs.exe",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "AUDITEXT_HOME": "${workspaceFolder}"
+      },
+      "preLaunchTask": "Compilar Auditext Rust"
+    },
+    {
+      "name": "Tests Rust",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "cargo test --locked",
+      "cwd": "${workspaceFolder}/rust",
+      "env": {
+        "AUDITEXT_HOME": "${workspaceFolder}"
+      }
     }
   ]
 }

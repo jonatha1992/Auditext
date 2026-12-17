@@ -1,0 +1,1 @@
+La consigna pide EXPLICAR cómo o para qué funciona algo. R describe el mecanismo o el propósito, no solo el nombre del concepto.

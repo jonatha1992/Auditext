@@ -1,0 +1,5 @@
+[env]
+CMAKE = "C:/Users/PC-ASUS/AppData/Local/Microsoft/WinGet/Packages/Kitware.CMake_Microsoft.Winget.Source_8wekyb3d8bbwe/cmake-4.4.4-windows-x86_64/bin/cmake.exe"
+CMAKE_GENERATOR = "MinGW Makefiles"
+LIBCLANG_PATH = "C:/Program Files/LLVM/bin"
+BINDGEN_EXTRA_CLANG_ARGS = "--target=x86_64-w64-mingw32 -isystem C:/Users/PC-ASUS/scoop/apps/mingw/current/lib/gcc/x86_64-w64-mingw32/16.1.0/include -isystem C:/Users/PC-ASUS/scoop/apps/mingw/current/x86_64-w64-mingw32/include"
