@@ -1,0 +1,1 @@
+`control_agua.pcm`: «El agua hierve a cien grados», voz sintética Microsoft Sabina Desktop (es-MX), mono PCM `s16le` a 16 kHz. Se generó con SAPI (`SpVoice` a velocidad `-1`, `SpFileStream.Format.Type=18`) y se guardaron los frames WAV sin su cabecera. Los tests usan Vosk real, no una transcripción simulada.

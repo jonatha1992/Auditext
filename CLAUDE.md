@@ -14,7 +14,7 @@ GUI de escritorio offline para transcripción de audio con faster-whisper.
 - **`infrastructure/`** — implementaciones:
   - `services/` — `onnx_transcriber.py` (faster-whisper), `summarizer.py` (Gemini), `interview_live.py` (Gemini Live), `gemini_keys.py` (rotación de APIs), `groq_provider.py` y `nvidia_provider.py` (respaldos del coach)
   - `repositories/` — `sqlite_repository.py`
-  - `audio/` — `reproductor.py` (pygame), `process_loopback.py`, `audio_preprocessor.py`
+  - `audio/` — `reproductor.py` (pygame), `process_loopback.py`
 - **`tests/`** — tests unitarios + smoke test de conectividad Live.
 - **`hooks/`** — `rthook_frozen.py` (PyInstaller runtime hook).
 
@@ -177,6 +177,15 @@ Reglas que no se rompen:
   transitorio en medio minuto sin respuesta.
 - **Groq va detrás de Cloudflare**: sin un `User-Agent` propio contesta
   `403 error 1010` al default de `urllib`.
+
+## NotebookLM: el CLI viejo miente sobre la auth
+
+`nlm` 0.9.4 responde `Authentication expired` en `notebook list` aunque
+`nlm login` diga "Authentication valid". No es la sesión: es la versión. El
+venv de la app traía 0.9.4 y el `nlm` global 0.15.8. Subir el del venv
+(`.venv/Scripts/python.exe -m pip install -U notebooklm-mcp-cli`, hoy 0.18.0)
+y la lista de 47 notebooks vuelve. Si el catálogo queda vacío, comprobar
+`nlm --version` antes de tocar credenciales.
 
 ## NotebookLM: cuentas múltiples (verificado 2026-09-02)
 

@@ -1,0 +1,259 @@
+{
+  "profile": "default",
+  "notebook_id": "03801fa9-e1e9-4d82-9737-8bf7f6f4f23f",
+  "budget": 1800,
+  "subjects": [
+    {
+      "id": "03801fa9-e1e9-4d82-9737-8bf7f6f4f23f",
+      "title": "Inteligencia Artificial"
+    },
+    {
+      "id": "6a89256e-fdcb-4ad9-ab73-bc68787434f8",
+      "title": "Modelización Numérica"
+    },
+    {
+      "id": "02e4c21b-b324-4b5d-8f33-04fc9f6a74a2",
+      "title": "ADMINISTRACION DE PROYECTOS"
+    }
+  ],
+  "cases": [
+    {
+      "question": "¿Qué es una función de utilidad?",
+      "tokens": [
+        "funcion",
+        "utilidad"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 108,
+          "text": "Agentes\n\nAgentes basados en utilidad \n\n Una función de utilidad proyecta un estado (o una secuencia de estados) en un número real, que representa un nivel de felicidad. \n\n La definición completa de una función de utilidad permite tomar decisiones racionales en dos tipos de casos en los que las metas son inadecuadas. \n\n Primero, cuando hay objetivos conflictivos, y sólo se puedan alcanzar algunos de ellos (por ejemplo, velocidad y seguridad), la función de utilidad determina el equilibrio adecuado. \n\n Segundo, cuando haya varios objetivos por los que se pueda guiar el agente, y ninguno de ell"
+        },
+        {
+          "id": 971,
+          "text": "agente basado en objetivos \n\nCIDFont+F1\n\ny un \n\nCIDFont+F1\n\nagente basado en utilidad. ¿\n\nCIDFont+F1\n\nQué\nventaja aporta la función de utilidad en la toma de decisiones?\n\nCIDFont+F1\n\nEl agente basado en objetivos, además de conocer el estado actual, tiene información sobre su meta y\nelige las acciones que le permiten alcanzarla. En la clase se da el ejemplo de un taxi en un cruce: doblar\na la izquierda, a la derecha o seguir derecho depende de adónde tiene que ir. Para encontrar la\nsecuencia de acciones se usan la búsqueda y la planificación.\n\nCIDFont+F1\n\nEl agente basado en utilidad va un p"
+        },
+        {
+          "id": 487,
+          "text": "re su meta (situaciones deseables). Evalúa qué pasará si ejecuta distintas secuencias de\nacciones (usando algoritmos de búsqueda y planificación) para elegir la que alcance el objetivo (ej. el taxi\nen un cruce necesita saber a qué destino quiere llegar). Es más flexible que el reactivo porque si cambia el\ndestino, adapta su conducta sin reescribir reglas.\n\nCalibri\n\n4. Agente basado en utilidad: \n\nCalibri\n\nLas metas solo dan una distinción binaria cruda («logrado / no logrado»).\nUna función de utilidad asigna a cada estado un número real que mide el grado de «felicidad» o\nconveniencia para el"
+        }
+      ],
+      "joined": "Agentes\n\nAgentes basados en utilidad \n\n Una función de utilidad proyecta un estado (o una secuencia de estados) en un número real, que representa un nivel de felicidad. \n\n La definición completa de una función de utilidad permite tomar decisiones racionales en dos tipos de casos en los que las metas son inadecuadas. \n\n Primero, cuando hay objetivos conflictivos, y sólo se puedan alcanzar algunos de ellos (por ejemplo, velocidad y seguridad), la función de utilidad determina el equilibrio adecuado. \n\n Segundo, cuando haya varios objetivos por los que se pueda guiar el agente, y ninguno de ell\n\nagente basado en objetivos \n\nCIDFont+F1\n\ny un \n\nCIDFont+F1\n\nagente basado en utilidad. ¿\n\nCIDFont+F1\n\nQué\nventaja aporta la función de utilidad en la toma de decisiones?\n\nCIDFont+F1\n\nEl agente basado en objetivos, además de conocer el estado actual, tiene información sobre su meta y\nelige las acciones que le permiten alcanzarla. En la clase se da el ejemplo de un taxi en un cruce: doblar\na la izquierda, a la derecha o seguir derecho depende de adónde tiene que ir. Para encontrar la\nsecuencia de acciones se usan la búsqueda y la planificación.\n\nCIDFont+F1\n\nEl agente basado en utilidad va un p\n\nre su meta (situaciones deseables). Evalúa qué pasará si ejecuta distintas secuencias de\nacciones (usando algoritmos de búsqueda y planificación) para elegir la que alcance el objetivo (ej. el taxi\nen un cruce necesita saber a qué destino quiere llegar). Es más flexible que el reactivo porque si cambia el\ndestino, adapta su conducta sin reescribir reglas.\n\nCalibri\n\n4. Agente basado en utilidad: \n\nCalibri\n\nLas metas solo dan una distinción binaria cruda («logrado / no logrado»).\nUna función de utilidad asigna a cada estado un número real que mide el grado de «felicidad» o\nconveniencia para el"
+    },
+    {
+      "question": "¿Qué es un hiperparámetro?",
+      "tokens": [
+        "hiperparametro"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 602,
+          "text": "alida se propaga hacia atrás, capa por capa, calculando el gradiente (la derivada\n\nCalibri\n\nparcial de la pérdida respecto a cada peso individual). Una vez obtenidos los gradientes, un algoritmo\noptimizador como el Descenso Estocástico del Gradiente (SGD) o Adam actualiza cada peso dando un\npequeño paso en dirección opuesta al gradiente, escalado por la tasa de aprendizaje (learning rate).\n\nCalibri\n\nHiperparámetros y Sobreajuste (Overfitting): \n\nCalibri\n\nMientras que los pesos y sesgos son parámetros que la red\naprende sola, los hiperparámetros son las configuraciones que define el ingeniero"
+        },
+        {
+          "id": 761,
+          "text": "Identificar los datos, Preparar datos. \n\nSeleccione el algoritmo de aprendizaje automático, Entrenar, Evaluar y optimizar, Desplegar, \n\nPredecir, Medir. Metodología Práctica. Métricas de rendimiento, Modelos de referencia \n\npredeterminados, Determinar si recopilar más datos, Selección de hiperparámetros, \n\nEstrategias de depuración. \n\nDuración: 24 hs.  \n\n \n\n \n\n13. Metodología: \n\n \n\na. Encuadre metodológico de la asignatura \n\n \n\nLas actividades académicas promueven la reflexión y la acción de los estudiantes combinado \n\nlos componentes teóricos y prácticos de la asignatura. La ejercitación re"
+        },
+        {
+          "id": 24,
+          "text": " Colab,\nPandas, NumPy, Matplotlib).\n\nCIDFont+F9\n\nApunte de cátedra: ¿Qué es la IA?\n\nCIDFont+F9\n\nPons (2024). Inteligencia Artificial (T12340). Material de la cátedra, UAI. Unidad 5.\n\nCIDFont+F9\n\n9. Ciclo\n\nde Aprendizaje\n\ny Pipeline\n\n\n\nEtapas\n\ndel ciclo: \n\nSegún el programa de la materia, son siete pasos:\n\n1.\n\nIdentificar los \n\ndatos.\n\n2.\n\nPreparar datos \n\n(limpieza y transformación).\n\n3.\n\nSeleccionar el algoritmo de aprendizaje \n\nautomático.\n\n4.\n\nEntrenar el \n\nmodelo.\n\n5.\n\nEvaluar y optimizar \n\n(ajuste de hiperparámetros).\n\n6.\n\nDesplegar en \n\nproducción.\n\n7. \n\nCIDFont+F1\n\nPredecir y medir ("
+        }
+      ],
+      "joined": "alida se propaga hacia atrás, capa por capa, calculando el gradiente (la derivada\n\nCalibri\n\nparcial de la pérdida respecto a cada peso individual). Una vez obtenidos los gradientes, un algoritmo\noptimizador como el Descenso Estocástico del Gradiente (SGD) o Adam actualiza cada peso dando un\npequeño paso en dirección opuesta al gradiente, escalado por la tasa de aprendizaje (learning rate).\n\nCalibri\n\nHiperparámetros y Sobreajuste (Overfitting): \n\nCalibri\n\nMientras que los pesos y sesgos son parámetros que la red\naprende sola, los hiperparámetros son las configuraciones que define el ingeniero\n\nIdentificar los datos, Preparar datos. \n\nSeleccione el algoritmo de aprendizaje automático, Entrenar, Evaluar y optimizar, Desplegar, \n\nPredecir, Medir. Metodología Práctica. Métricas de rendimiento, Modelos de referencia \n\npredeterminados, Determinar si recopilar más datos, Selección de hiperparámetros, \n\nEstrategias de depuración. \n\nDuración: 24 hs.  \n\n \n\n \n\n13. Metodología: \n\n \n\na. Encuadre metodológico de la asignatura \n\n \n\nLas actividades académicas promueven la reflexión y la acción de los estudiantes combinado \n\nlos componentes teóricos y prácticos de la asignatura. La ejercitación re\n\n Colab,\nPandas, NumPy, Matplotlib).\n\nCIDFont+F9\n\nApunte de cátedra: ¿Qué es la IA?\n\nCIDFont+F9\n\nPons (2024). Inteligencia Artificial (T12340). Material de la cátedra, UAI. Unidad 5.\n\nCIDFont+F9\n\n9. Ciclo\n\nde Aprendizaje\n\ny Pipeline\n\n\n\nEtapas\n\ndel ciclo: \n\nSegún el programa de la materia, son siete pasos:\n\n1.\n\nIdentificar los \n\ndatos.\n\n2.\n\nPreparar datos \n\n(limpieza y transformación).\n\n3.\n\nSeleccionar el algoritmo de aprendizaje \n\nautomático.\n\n4.\n\nEntrenar el \n\nmodelo.\n\n5.\n\nEvaluar y optimizar \n\n(ajuste de hiperparámetros).\n\n6.\n\nDesplegar en \n\nproducción.\n\n7. \n\nCIDFont+F1\n\nPredecir y medir ("
+    },
+    {
+      "question": "¿Qué mide la métrica F1?",
+      "tokens": [
+        "mide",
+        "metrica"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 718,
+          "text": ". La prueba quedó mitad y mitad.\n\n3\n\nSin validación externa\n\nTodas las fotos vienen del mismo conjunto.\n\n4\n\nResultados guardados\n\nNo hicimos una ejecución nueva para confirmar que se repiten.\n\nEs un prototipo académico. No sirve para diagnosticar.\n\n16 / 16\n\nCIERRE\n\nEl número final no alcanza\n\nHay que mirar cómo se armaron los datos, en qué orden y qué mide cada métrica.\n\nSI SIGUIÉRAMOS EL TRABAJO\n\n1\n\nCorregir el preprocesamiento y volver a entrenar.\n\n2\n\nSeparar los datos antes de balancear.\n\n3\n\nProbar con fotos de otro origen.\n\n¿Preguntas?\n\nMuchas gracias\n\nGrupo 7  ·  Inteligencia Artificial"
+        },
+        {
+          "id": 659,
+          "text": "datos, en qué orden se hizo cada paso y qué significa cada métrica.\n\nSi siguiéramos el trabajo, haríamos tres cosas: corregir el preprocesamiento, separar los datos antes de balancear y probar con fotos de otro origen.\n\nEso es todo de nuestra parte. Muchas gracias. Quedamos atentos a sus preguntas."
+        },
+        {
+          "id": 839,
+          "text": "Tabla II: Métricas oficiales del modelo CNN (MobileNetV2) en evaluación ciega\n\nMétrica de Evaluación\n\nArial\n\nValor Alcanzado (Ref.)\n\nArial\n\nValor en Test Set (15%)\n\nArial\n\nInterpretación Clínica y Estadística\n\nArial\n\nAccuracy (Exactitud Global)\n\nArial\n\n0.9203 (92.0%)\n\nArial\n\n[Completar tras corrida Colab]\n\nArial\n\nProporción total de diagnósticos correctos sobre el total de retinas evaluadas.\n\nArial\n\nPrecision (Valor Predictivo +)\n\nArial\n\n0.8675 (86.8%)\n\nArial\n\n[Completar tras corrida Colab]\n\nArial\n\nProbabilidad de que un paciente derivado como patológico efectivamente lo sea.\n\nArial\n\nRecall "
+        },
+        {
+          "id": 596,
+          "text": "method.fit_sample(X_train, y_train) # ¡Clave: NO tocar X_test para\nevitar data leakage!\n# 3. Entrenamiento del clasificador supervisado y reporte de métricas (Precision, Recall, F1-\nscore)\nmodel = LogisticRegression()\nmodel.fit(X_resampled, y_resampled)\npredicted = model.predict(X_test)\nprint(class"
+        }
+      ],
+      "joined": ". La prueba quedó mitad y mitad.\n\n3\n\nSin validación externa\n\nTodas las fotos vienen del mismo conjunto.\n\n4\n\nResultados guardados\n\nNo hicimos una ejecución nueva para confirmar que se repiten.\n\nEs un prototipo académico. No sirve para diagnosticar.\n\n16 / 16\n\nCIERRE\n\nEl número final no alcanza\n\nHay que mirar cómo se armaron los datos, en qué orden y qué mide cada métrica.\n\nSI SIGUIÉRAMOS EL TRABAJO\n\n1\n\nCorregir el preprocesamiento y volver a entrenar.\n\n2\n\nSeparar los datos antes de balancear.\n\n3\n\nProbar con fotos de otro origen.\n\n¿Preguntas?\n\nMuchas gracias\n\nGrupo 7  ·  Inteligencia Artificial\n\ndatos, en qué orden se hizo cada paso y qué significa cada métrica.\n\nSi siguiéramos el trabajo, haríamos tres cosas: corregir el preprocesamiento, separar los datos antes de balancear y probar con fotos de otro origen.\n\nEso es todo de nuestra parte. Muchas gracias. Quedamos atentos a sus preguntas.\n\nTabla II: Métricas oficiales del modelo CNN (MobileNetV2) en evaluación ciega\n\nMétrica de Evaluación\n\nArial\n\nValor Alcanzado (Ref.)\n\nArial\n\nValor en Test Set (15%)\n\nArial\n\nInterpretación Clínica y Estadística\n\nArial\n\nAccuracy (Exactitud Global)\n\nArial\n\n0.9203 (92.0%)\n\nArial\n\n[Completar tras corrida Colab]\n\nArial\n\nProporción total de diagnósticos correctos sobre el total de retinas evaluadas.\n\nArial\n\nPrecision (Valor Predictivo +)\n\nArial\n\n0.8675 (86.8%)\n\nArial\n\n[Completar tras corrida Colab]\n\nArial\n\nProbabilidad de que un paciente derivado como patológico efectivamente lo sea.\n\nArial\n\nRecall \n\nmethod.fit_sample(X_train, y_train) # ¡Clave: NO tocar X_test para\nevitar data leakage!\n# 3. Entrenamiento del clasificador supervisado y reporte de métricas (Precision, Recall, F1-\nscore)\nmodel = LogisticRegression()\nmodel.fit(X_resampled, y_resampled)\npredicted = model.predict(X_test)\nprint(class"
+    },
+    {
+      "question": "¿Qué es un entorno determinista?",
+      "tokens": [
+        "entorno",
+        "determinista"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 952,
+          "text": "s\npartículas.\n\nCIDFont+F1\n\nReferencia: Clase 2 - Agentes Inteligentes (2026).pdf, Prof. Maximiliano Bonaccorsi, secciones\n“Agentes y su entorno”, “Racionalidad”, “Especificación del entorno de trabajo” y “Estructura\nde los Agentes”. Ejemplo: iRobot (s.f.). What Is Dirt Detect™ Technology? iRobot Home\nSupport. https://homesupport.irobot.com/articles/en_US/Knowledge/68.\n\nCIDFont+F1\n\nExplique las diferencias entre los siguientes tipos de entornos:\n\nCIDFont+F1\n\nDeterminista vs. estocástico\n\nCIDFont+F1\n\nObservable vs. parcialmente observable\n\nCIDFont+F1\n\nDeterminista vs. estocástico: el entorno e"
+        },
+        {
+          "id": 492,
+          "text": "edra\nenseña que la racionalidad en un instante depende de cuatro factores: la medida de rendimiento que define el éxito,\nel conocimiento acumulado que el agente tiene del entorno, las acciones que puede ejecutar y la secuencia de\npercepciones recibida hasta ese instante.\n\nCalibri\n\nReferencia: Clase 2 - Agentes Inteligentes (2026).pdf, diaps. 11 y 12.\n\nCalibri-Italic\n\nPregunta de oral: Explicá la diferencia entre un entorno determinista versus estocástico, y totalmente\nobservable versus parcialmente observable, dando un ejemplo.\n\nCalibri-Bold\n\nRespuesta modelo (alumno): \n\nCalibri\n\nUn entorno "
+        },
+        {
+          "id": 82,
+          "text": "om/notebooklm/ABzcPv2wRIhV7LwMN6BkU6r00ibUTBLmPjbIOe2H3I_-cHbAyEGGS2vWRbP4_3cZkE3PzX1KBU33EY3YKnRTvvrYEIWhU7OdjD2W51vZgZheegegKD3zm4qYAp1khLc8IZXyLIBbNSq0=w156-h64-v0\n\n02eb62e1-3b65-4ef9-ad23-2a38e7471379\n\n19 \n\nDeterminista vs estocástico \n\n Si el siguiente estado del medio está totalmente determinado por el estado \n\nactual y la acción ejecutada por el agente, entonces se dice que el entorno es determinista; de otra forma es estocástico. \n\n En principio, un agente no se tiene que preocupar de la incertidumbre en un medio totalmente observable y determinista. Sin embargo, si el medio es parci"
+        }
+      ],
+      "joined": "s\npartículas.\n\nCIDFont+F1\n\nReferencia: Clase 2 - Agentes Inteligentes (2026).pdf, Prof. Maximiliano Bonaccorsi, secciones\n“Agentes y su entorno”, “Racionalidad”, “Especificación del entorno de trabajo” y “Estructura\nde los Agentes”. Ejemplo: iRobot (s.f.). What Is Dirt Detect™ Technology? iRobot Home\nSupport. https://homesupport.irobot.com/articles/en_US/Knowledge/68.\n\nCIDFont+F1\n\nExplique las diferencias entre los siguientes tipos de entornos:\n\nCIDFont+F1\n\nDeterminista vs. estocástico\n\nCIDFont+F1\n\nObservable vs. parcialmente observable\n\nCIDFont+F1\n\nDeterminista vs. estocástico: el entorno e\n\nedra\nenseña que la racionalidad en un instante depende de cuatro factores: la medida de rendimiento que define el éxito,\nel conocimiento acumulado que el agente tiene del entorno, las acciones que puede ejecutar y la secuencia de\npercepciones recibida hasta ese instante.\n\nCalibri\n\nReferencia: Clase 2 - Agentes Inteligentes (2026).pdf, diaps. 11 y 12.\n\nCalibri-Italic\n\nPregunta de oral: Explicá la diferencia entre un entorno determinista versus estocástico, y totalmente\nobservable versus parcialmente observable, dando un ejemplo.\n\nCalibri-Bold\n\nRespuesta modelo (alumno): \n\nCalibri\n\nUn entorno \n\nom/notebooklm/ABzcPv2wRIhV7LwMN6BkU6r00ibUTBLmPjbIOe2H3I_-cHbAyEGGS2vWRbP4_3cZkE3PzX1KBU33EY3YKnRTvvrYEIWhU7OdjD2W51vZgZheegegKD3zm4qYAp1khLc8IZXyLIBbNSq0=w156-h64-v0\n\n02eb62e1-3b65-4ef9-ad23-2a38e7471379\n\n19 \n\nDeterminista vs estocástico \n\n Si el siguiente estado del medio está totalmente determinado por el estado \n\nactual y la acción ejecutada por el agente, entonces se dice que el entorno es determinista; de otra forma es estocástico. \n\n En principio, un agente no se tiene que preocupar de la incertidumbre en un medio totalmente observable y determinista. Sin embargo, si el medio es parci"
+    },
+    {
+      "question": "¿Qué es un sistema experto?",
+      "tokens": [
+        "sistema",
+        "experto"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 137,
+          "text": "d4821f3e-d2a4-40fa-ac3a-211577ecd4ee\n\nSistemas expertos \n\nLa construcción de un sistema experto se fundamenta sobre \n\ndatos equipados con ciertas reglas de procesamiento. Sobre la \n\nbase de tales conexiones lógicas, se pretende que el sistema \n\nexperto imite el conocimiento de las personas. Los sistemas \n\nexpertos casi siempre se limitan a una especialidad como, por \n\nejemplo, la medicina.\n\nhttps://lh3.googleusercontent.com/notebooklm/ABzcPv2B5GKCSuIx_sImJIj2uxXLC1-6qo5of70zP-lJlBPTZBFx1u-NTXW8SJ31t1zs9pyepMXA9p0Kd1W3_oFfPJs2cH3hQZ4ZDyAPL7tOpS5f-HTK2KNhJPSewv9IPcWPQIvFe7EKhA=w117-h48-v0\n\nbd0"
+        },
+        {
+          "id": 124,
+          "text": "Sistemas expertos\n\nUn sistema experto es un programa de inteligencia artificial simbólica diseñado para imitar la capacidad de decisión de un especialista humano en un área específica.\n\nSe basa en dos componentes principales:\n\nBase de conocimientos → contiene hechos y reglas sobre un dominio (por ejemplo, medicina, ingeniería, finanzas).\n\nMotor de inferencia → aplica reglas lógicas (\"si… entonces…\") para deducir conclusiones o recomendaciones a partir de los datos que se le dan.\n\nEjemplo clásico: MYCIN (años 70), un sistema experto en medicina que diagnosticaba infecciones y sugería antibiót"
+        },
+        {
+          "id": 988,
+          "text": "sistema experto comercial\n\n diseñado para \n\nconfigurar pedidos de nuevos sistemas informáticos\n\n. El video muestra su diagrama de arquitectura: interfaz de usuario, reglas de configuración, memoria de trabajo, bibliotecas en tiempo de ejecución y bases de datos de componentes.\n\nSu impacto:\n\n el éxito de R1/XCON desencadenó \n\n\"un verdadero auge de inversiones que se prolongó durante más de una década\"\n\n.\n\nJapón y Estados Unidos\n\n hicieron grandes inversiones en investigación en IA.\n\nLas empresas llegaron a gastar \n\nmás de mil millones de dólares al año\n\n en sistemas expertos.\n\nEl sector \n\nno "
+        }
+      ],
+      "joined": "d4821f3e-d2a4-40fa-ac3a-211577ecd4ee\n\nSistemas expertos \n\nLa construcción de un sistema experto se fundamenta sobre \n\ndatos equipados con ciertas reglas de procesamiento. Sobre la \n\nbase de tales conexiones lógicas, se pretende que el sistema \n\nexperto imite el conocimiento de las personas. Los sistemas \n\nexpertos casi siempre se limitan a una especialidad como, por \n\nejemplo, la medicina.\n\nhttps://lh3.googleusercontent.com/notebooklm/ABzcPv2B5GKCSuIx_sImJIj2uxXLC1-6qo5of70zP-lJlBPTZBFx1u-NTXW8SJ31t1zs9pyepMXA9p0Kd1W3_oFfPJs2cH3hQZ4ZDyAPL7tOpS5f-HTK2KNhJPSewv9IPcWPQIvFe7EKhA=w117-h48-v0\n\nbd0\n\nSistemas expertos\n\nUn sistema experto es un programa de inteligencia artificial simbólica diseñado para imitar la capacidad de decisión de un especialista humano en un área específica.\n\nSe basa en dos componentes principales:\n\nBase de conocimientos → contiene hechos y reglas sobre un dominio (por ejemplo, medicina, ingeniería, finanzas).\n\nMotor de inferencia → aplica reglas lógicas (\"si… entonces…\") para deducir conclusiones o recomendaciones a partir de los datos que se le dan.\n\nEjemplo clásico: MYCIN (años 70), un sistema experto en medicina que diagnosticaba infecciones y sugería antibiót\n\nsistema experto comercial\n\n diseñado para \n\nconfigurar pedidos de nuevos sistemas informáticos\n\n. El video muestra su diagrama de arquitectura: interfaz de usuario, reglas de configuración, memoria de trabajo, bibliotecas en tiempo de ejecución y bases de datos de componentes.\n\nSu impacto:\n\n el éxito de R1/XCON desencadenó \n\n\"un verdadero auge de inversiones que se prolongó durante más de una década\"\n\n.\n\nJapón y Estados Unidos\n\n hicieron grandes inversiones en investigación en IA.\n\nLas empresas llegaron a gastar \n\nmás de mil millones de dólares al año\n\n en sistemas expertos.\n\nEl sector \n\nno "
+    },
+    {
+      "question": "¿Qué es el overfitting?",
+      "tokens": [
+        "overfitting"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 615,
+          "text": "las siete etapas del ciclo de aprendizaje automático según el programa de la\nmateria, qué es el overfitting y por qué es clave usar un Pipeline?\n\nCalibri-Bold\n\nRespuesta modelo (alumno): \n\nCalibri\n\nSegún el programa de la cátedra, el ciclo tiene siete etapas: identificar los datos,\nprepararlos (haciendo limpieza y análisis exploratorio EDA), seleccionar el algoritmo, entrenar el modelo, evaluar y\noptimizar hiperparámetros, desplegar en producción, y finalmente predecir y medir en operación. Durante la\nevaluación siempre probamos con un conjunto de test que la red nunca vio para detectar el s"
+        },
+        {
+          "id": 27,
+          "text": "medir qué tan bien predice se eligen métricas según la tarea:\naciertos, falsos positivos, matriz de confusión.\n\nCIDFont+F7\n\nSiempre se prueba con datos que el modelo no vio. Así se detecta el\nsobreajuste (overfitting): el modelo se aprende de memoria el\nentrenamiento, como quien memoriza las respuestas de un examen, y\nfalla con cualquier caso nuevo.\n\nCIDFont+F7\n\nFuentes de referencia:\n\nCIDFont+F2\n\nPons (2024). Inteligencia Artificial (T12340). Material de la cátedra, UAI.\n\nCIDFont+F9"
+        },
+        {
+          "id": 822,
+          "text": " activaciones internas) y Dropout (apagado estocástico de neuronas) para maximizar la generalización.\n\nArial\n\n2.2 Transfer Learning y Convoluciones Separables (MobileNetV2)\n\nArial\n\nEntrenar una red convolucional desde cero con pocos miles de imágenes médicas suele conducir a un severo sobreajuste (overfitting). La técnica de Transferencia de Aprendizaje (Transfer Learning) resuelve esta limitación reutilizando los pesos de un backbone preentrenado en ImageNet (1.4 millones de imágenes) y adaptándolos al dominio oftalmológico.\n\nEn este trabajo se seleccionó la arquitectura MobileNetV2 (Sandle"
+        },
+        {
+          "id": 1303,
+          "text": "1:53 \n\nSí, profe. ¿Eso tiene algo que ver con el over, overfitting creo que era? \n\nspeaker_1 — 1:21:57 \n\n¡Écol"
+        }
+      ],
+      "joined": "las siete etapas del ciclo de aprendizaje automático según el programa de la\nmateria, qué es el overfitting y por qué es clave usar un Pipeline?\n\nCalibri-Bold\n\nRespuesta modelo (alumno): \n\nCalibri\n\nSegún el programa de la cátedra, el ciclo tiene siete etapas: identificar los datos,\nprepararlos (haciendo limpieza y análisis exploratorio EDA), seleccionar el algoritmo, entrenar el modelo, evaluar y\noptimizar hiperparámetros, desplegar en producción, y finalmente predecir y medir en operación. Durante la\nevaluación siempre probamos con un conjunto de test que la red nunca vio para detectar el s\n\nmedir qué tan bien predice se eligen métricas según la tarea:\naciertos, falsos positivos, matriz de confusión.\n\nCIDFont+F7\n\nSiempre se prueba con datos que el modelo no vio. Así se detecta el\nsobreajuste (overfitting): el modelo se aprende de memoria el\nentrenamiento, como quien memoriza las respuestas de un examen, y\nfalla con cualquier caso nuevo.\n\nCIDFont+F7\n\nFuentes de referencia:\n\nCIDFont+F2\n\nPons (2024). Inteligencia Artificial (T12340). Material de la cátedra, UAI.\n\nCIDFont+F9\n\n activaciones internas) y Dropout (apagado estocástico de neuronas) para maximizar la generalización.\n\nArial\n\n2.2 Transfer Learning y Convoluciones Separables (MobileNetV2)\n\nArial\n\nEntrenar una red convolucional desde cero con pocos miles de imágenes médicas suele conducir a un severo sobreajuste (overfitting). La técnica de Transferencia de Aprendizaje (Transfer Learning) resuelve esta limitación reutilizando los pesos de un backbone preentrenado en ImageNet (1.4 millones de imágenes) y adaptándolos al dominio oftalmológico.\n\nEn este trabajo se seleccionó la arquitectura MobileNetV2 (Sandle\n\n1:53 \n\nSí, profe. ¿Eso tiene algo que ver con el over, overfitting creo que era? \n\nspeaker_1 — 1:21:57 \n\n¡Écol"
+    },
+    {
+      "question": "¿Cómo funciona el descenso del gradiente?",
+      "tokens": [
+        "funciona",
+        "descenso",
+        "gradiente"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 22,
+          "text": "de saber qué peso tocar. Con el gradiente,\nun método como el Descenso Estocástico del Gradiente (SGD) corrige cada peso\nun poquito, y el error baja vuelta tras vuelta.\n\nCIDFont+F7\n\nFuentes de referencia:\n\nCIDFont+F2\n\nPons (2024). Inteligencia Artificial (T12340). Material de la cátedra, UAI. Unidad 5:\nPropagación hacia atrás y Descenso Estocástico del gradiente.\n\nCIDFont+F9\n\nHerramientas para Machine Learning: Ecosistema y Complementariedad\n\nCIDFont+F2\n\nHerramientas:\n\nCIDFont+F2\n\nPython: \n\nCIDFont+F7\n\nEs el lenguaje que se usa en casi todo el ML: es fácil de leer y tiene\nlibrerías para todo."
+        },
+        {
+          "id": 612,
+          "text": "ineal.\n\nCalibri\n\nReferencia: T12340 Inteligencia Artificial (Pons 2024).pdf, Unidad 5; Segundo Parcial, Pregunta 6;\nIA\\Informe_CNN_CIFAR10_PyTorch.docx.\n\nCalibri-Italic\n\nPregunta de oral: ¿En qué consiste el algoritmo de Propagación hacia Atrás (Backpropagation) y cómo trabaja\njunto al Descenso Estocástico del Gradiente (SGD) o Adam?\n\nCalibri-Bold\n\nRespuesta modelo (alumno): \n\nCalibri\n\nBackpropagation es el algoritmo que permite entrenar redes neuronales multicapa.\nPrimero la red hace una pasada hacia adelante para generar una predicción y la función de pérdida mide cuánto se\nequivocó respec"
+        },
+        {
+          "id": 760,
+          "text": "supervisado y semi \n\nsupervisado. \n\nDuración: 16 hs.  \n\n \n\nUnidad 5: Aprendizaje automático con redes neuronales artificiales - Herramientas de \n\ndesarrollo \n\nConceptos básicos de la red neuronal: neuronas, capas, pesos y activaciones. Perceptrones \n\nmulticapa. Propagación hacia atrás. Descenso Estocástico del gradiente. Funciones de \n\nactivación. Sesgo. Sobreajuste. Hiperparámetros. Herramientas de aprendizaje automático \n\npara construir una arquitectura de aprendizaje automático. (Python, Keras, TensorFlow y \n\nPyTorch). El ciclo del aprendizaje automático: Identificar los datos, Preparar d"
+        }
+      ],
+      "joined": "de saber qué peso tocar. Con el gradiente,\nun método como el Descenso Estocástico del Gradiente (SGD) corrige cada peso\nun poquito, y el error baja vuelta tras vuelta.\n\nCIDFont+F7\n\nFuentes de referencia:\n\nCIDFont+F2\n\nPons (2024). Inteligencia Artificial (T12340). Material de la cátedra, UAI. Unidad 5:\nPropagación hacia atrás y Descenso Estocástico del gradiente.\n\nCIDFont+F9\n\nHerramientas para Machine Learning: Ecosistema y Complementariedad\n\nCIDFont+F2\n\nHerramientas:\n\nCIDFont+F2\n\nPython: \n\nCIDFont+F7\n\nEs el lenguaje que se usa en casi todo el ML: es fácil de leer y tiene\nlibrerías para todo.\n\nineal.\n\nCalibri\n\nReferencia: T12340 Inteligencia Artificial (Pons 2024).pdf, Unidad 5; Segundo Parcial, Pregunta 6;\nIA\\Informe_CNN_CIFAR10_PyTorch.docx.\n\nCalibri-Italic\n\nPregunta de oral: ¿En qué consiste el algoritmo de Propagación hacia Atrás (Backpropagation) y cómo trabaja\njunto al Descenso Estocástico del Gradiente (SGD) o Adam?\n\nCalibri-Bold\n\nRespuesta modelo (alumno): \n\nCalibri\n\nBackpropagation es el algoritmo que permite entrenar redes neuronales multicapa.\nPrimero la red hace una pasada hacia adelante para generar una predicción y la función de pérdida mide cuánto se\nequivocó respec\n\nsupervisado y semi \n\nsupervisado. \n\nDuración: 16 hs.  \n\n \n\nUnidad 5: Aprendizaje automático con redes neuronales artificiales - Herramientas de \n\ndesarrollo \n\nConceptos básicos de la red neuronal: neuronas, capas, pesos y activaciones. Perceptrones \n\nmulticapa. Propagación hacia atrás. Descenso Estocástico del gradiente. Funciones de \n\nactivación. Sesgo. Sobreajuste. Hiperparámetros. Herramientas de aprendizaje automático \n\npara construir una arquitectura de aprendizaje automático. (Python, Keras, TensorFlow y \n\nPyTorch). El ciclo del aprendizaje automático: Identificar los datos, Preparar d"
+    },
+    {
+      "question": "¿Qué es un agente racional?",
+      "tokens": [
+        "agente",
+        "racional"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 480,
+          "text": "de Newton (5 líneas de código) logró al reemplazar las enormes tablas impresas de raíces\ncuadradas.\n\nCalibri\n\nRacionalidad, Omnisciencia y Autonomía (diaps. 9–14): \n\nCalibri\n\nUn agente racional es aquel que «hace lo correcto»,\ndonde lo correcto se define objetivamente mediante una medida de rendimiento fijada por el diseñador\nsobre los estados del entorno (por ejemplo, cantidad de suelo limpio, tiempo consumido, energía gastada).\n\nCalibri\n\nLos 4 factores de los que depende la racionalidad en un instante: \n\nCalibri\n\n1) La medida de rendimiento que\ndefine el criterio de éxito; 2) El conocimien"
+        },
+        {
+          "id": 75,
+          "text": "de acciones hace que su hábitat pase por una secuencia de estados. Si la secuencia es la deseada, entonces el agente habrá actuado correctamente. \n\n No hay una única medida adecuada para todos los agentes. \n\n Es importante utilizar medidas de rendimiento objetivas, que normalmente determinará el diseñador encargado de la construcción del agente \n\nRacionalidad\n\n La racionalidad en un momento determinado depende de cuatro factores: \n\n La medida de rendimiento que define el criterio de éxito. \n\n El conocimiento acumulado del medio en el que habita el agente. \n\n Las acciones que el agente puede "
+        },
+        {
+          "id": 950,
+          "text": "agente inteligente \n\nCIDFont+F1\n\ny cuáles son los principales elementos que intervienen en su\nfuncionamiento. Ejemplifique mediante una situación concreta.\n\nCIDFont+F1\n\nUn agente es cualquier cosa capaz de percibir su entorno mediante sensores y actuar sobre\nél mediante actuadores. Es racional si, para cada secuencia de percepciones, elige la acción\nque maximiza su medida de rendimiento.\n\nCIDFont+F1\n\nLos elementos que intervienen se resumen con el acrónimo REAS: Rendimiento (la medida\nque define el éxito), Entorno, Actuadores y Sensores. También cuentan las percepciones, es\n\nCIDFont+F1\n\nhttp"
+        }
+      ],
+      "joined": "de Newton (5 líneas de código) logró al reemplazar las enormes tablas impresas de raíces\ncuadradas.\n\nCalibri\n\nRacionalidad, Omnisciencia y Autonomía (diaps. 9–14): \n\nCalibri\n\nUn agente racional es aquel que «hace lo correcto»,\ndonde lo correcto se define objetivamente mediante una medida de rendimiento fijada por el diseñador\nsobre los estados del entorno (por ejemplo, cantidad de suelo limpio, tiempo consumido, energía gastada).\n\nCalibri\n\nLos 4 factores de los que depende la racionalidad en un instante: \n\nCalibri\n\n1) La medida de rendimiento que\ndefine el criterio de éxito; 2) El conocimien\n\nde acciones hace que su hábitat pase por una secuencia de estados. Si la secuencia es la deseada, entonces el agente habrá actuado correctamente. \n\n No hay una única medida adecuada para todos los agentes. \n\n Es importante utilizar medidas de rendimiento objetivas, que normalmente determinará el diseñador encargado de la construcción del agente \n\nRacionalidad\n\n La racionalidad en un momento determinado depende de cuatro factores: \n\n La medida de rendimiento que define el criterio de éxito. \n\n El conocimiento acumulado del medio en el que habita el agente. \n\n Las acciones que el agente puede \n\nagente inteligente \n\nCIDFont+F1\n\ny cuáles son los principales elementos que intervienen en su\nfuncionamiento. Ejemplifique mediante una situación concreta.\n\nCIDFont+F1\n\nUn agente es cualquier cosa capaz de percibir su entorno mediante sensores y actuar sobre\nél mediante actuadores. Es racional si, para cada secuencia de percepciones, elige la acción\nque maximiza su medida de rendimiento.\n\nCIDFont+F1\n\nLos elementos que intervienen se resumen con el acrónimo REAS: Rendimiento (la medida\nque define el éxito), Entorno, Actuadores y Sensores. También cuentan las percepciones, es\n\nCIDFont+F1\n\nhttp"
+    },
+    {
+      "question": "¿Cuál es la diferencia entre precisión y recall?",
+      "tokens": [
+        "diferencia",
+        "precision",
+        "recall"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 714,
+          "text": "B2uefaaE3NL3sS_KWbs_SFBiOQPnFOoYUJye4REH61l5A\n\n6f5b7008-58e9-4d98-bd1c-4d1e7053dcf6\n\n268\n\nsanas bien clasificadas\n\n3\n\nfalsas alarmas\n\n34\n\ncon signos que no detectó\n\n237\n\ncon signos detectadas\n\nINTELIGENCIA ARTIFICIAL  /  PROYECTO INTEGRADOR\n\nExpone: Juan Cruz Diaz De Argandoña  ·  RETINOPATÍA DIABÉTICA\n\n11 / 16\n\n¿Qué dice cada número?\n\nMétricas de la CNN en la prueba (542 fotos).\n\nAccuracy\n\n93,17 %\n\nAcertó 505 de 542 fotos.\n\nPrecisión\n\n98,75 %\n\nDe 240 avisos, 237 eran correctos.\n\nRecall\n\n87,45 %\n\nEncontró 237 de los 271 casos con signos.\n\nF1 = 0,9276\n\nResume precisión y recall.\n\nAUC = 0,9875"
+        },
+        {
+          "id": 33,
+          "text": "bras (5,6 a 6,1 min).\n\nIvan Santiago Romano: diapositivas 12 a 16, 682 palabras (5,2 a 5,7 min).\n\n \n\nEstimación a 120–130 palabras por minuto; falta cronometrar en un ensayo real.\n\nDatos y métricas usados\n\nDataset: 3.662 imágenes originales; 3.610 después de undersampling.\n\nPartición guardada: train 2.527, validación 541, test 542.\n\nMejor AUC de validación: fase 1 = 0,9901; fase 2 = 0,9875.\n\nCNN en test, n=542: accuracy 0,9317; precision 0,9875; recall 0,8745; F1 0,9276; AUC 0,9875.\n\nRegresión logística sobre embeddings en holdout: accuracy 0,9594; precision 0,9527; recall 0,9668; F1 0,9597;"
+        },
+        {
+          "id": 653,
+          "text": "lo eran. Cuando avisa, casi siempre tiene razón.\n\nRecall, 87,45 por ciento: de las 271 no sanas, encontró 237. Se le escapa más o menos una de cada ocho.\n\nEl F1, 0,9276, resume precisión y recall en un solo número. Y el AUC, 0,9875, mide la separación sin depender del umbral.\n\nSi miráramos solo el accuracy, parecería que anda muy bien. El recall cuenta la otra parte: el modelo es bueno cuando avisa, pero no avisa siempre.\n\nCon esto termino mi parte. Ivan va a mostrar uno de esos errores y la comparación con el segundo modelo.\n\nIvan Santiago Romano\n\nDiapositiva 12 · Un error visto de cerca\n\nG"
+        }
+      ],
+      "joined": "B2uefaaE3NL3sS_KWbs_SFBiOQPnFOoYUJye4REH61l5A\n\n6f5b7008-58e9-4d98-bd1c-4d1e7053dcf6\n\n268\n\nsanas bien clasificadas\n\n3\n\nfalsas alarmas\n\n34\n\ncon signos que no detectó\n\n237\n\ncon signos detectadas\n\nINTELIGENCIA ARTIFICIAL  /  PROYECTO INTEGRADOR\n\nExpone: Juan Cruz Diaz De Argandoña  ·  RETINOPATÍA DIABÉTICA\n\n11 / 16\n\n¿Qué dice cada número?\n\nMétricas de la CNN en la prueba (542 fotos).\n\nAccuracy\n\n93,17 %\n\nAcertó 505 de 542 fotos.\n\nPrecisión\n\n98,75 %\n\nDe 240 avisos, 237 eran correctos.\n\nRecall\n\n87,45 %\n\nEncontró 237 de los 271 casos con signos.\n\nF1 = 0,9276\n\nResume precisión y recall.\n\nAUC = 0,9875\n\nbras (5,6 a 6,1 min).\n\nIvan Santiago Romano: diapositivas 12 a 16, 682 palabras (5,2 a 5,7 min).\n\n \n\nEstimación a 120–130 palabras por minuto; falta cronometrar en un ensayo real.\n\nDatos y métricas usados\n\nDataset: 3.662 imágenes originales; 3.610 después de undersampling.\n\nPartición guardada: train 2.527, validación 541, test 542.\n\nMejor AUC de validación: fase 1 = 0,9901; fase 2 = 0,9875.\n\nCNN en test, n=542: accuracy 0,9317; precision 0,9875; recall 0,8745; F1 0,9276; AUC 0,9875.\n\nRegresión logística sobre embeddings en holdout: accuracy 0,9594; precision 0,9527; recall 0,9668; F1 0,9597;\n\nlo eran. Cuando avisa, casi siempre tiene razón.\n\nRecall, 87,45 por ciento: de las 271 no sanas, encontró 237. Se le escapa más o menos una de cada ocho.\n\nEl F1, 0,9276, resume precisión y recall en un solo número. Y el AUC, 0,9875, mide la separación sin depender del umbral.\n\nSi miráramos solo el accuracy, parecería que anda muy bien. El recall cuenta la otra parte: el modelo es bueno cuando avisa, pero no avisa siempre.\n\nCon esto termino mi parte. Ivan va a mostrar uno de esos errores y la comparación con el segundo modelo.\n\nIvan Santiago Romano\n\nDiapositiva 12 · Un error visto de cerca\n\nG"
+    },
+    {
+      "question": "¿Qué es una red neuronal?",
+      "tokens": [
+        "red",
+        "neuronal"
+      ],
+      "budget": 1800,
+      "passages": [
+        {
+          "id": 991,
+          "text": "008–2012)\n\n[04:40 – 05:20]\n\n\"Una década después, los avances tecnológicos marcaron el resurgimiento de la Inteligencia Artificial.\"\n\n2008 — Reconocimiento de voz\n\nGoogle\n\n logró importantes avances en \n\nreconocimiento de voz\n\n y lanzó esa función en sus aplicaciones para \n\nsmartphones\n\n.\n\n2012 — La red neuronal que descubrió los gatos\n\nEn \n\n2012\n\n se entrenó una red neuronal con \n\n10 millones de videos de YouTube\n\n, utilizando técnicas de \n\nDeep Learning\n\n \n\n(audio: \"git laarding\"; el video atribuye el experimento a \"Android\", pero históricamente corresponde al equipo de Google Brain)\n\n.\n\nEl"
+        },
+        {
+          "id": 9,
+          "text": "red neuronal artificial. Explique la\nfunción que cumplen las neuronas, las capas, los pesos y las funciones de activación.\n\nCIDFont+F1\n\nPropagación hacia atrás (Backpropagation): ¿\n\nCIDFont+F1\n\nEn qué consiste el algoritmo de propagación\nhacia atrás? Explique cuál es su importancia en el entrenamiento y ajuste de los pesos de una\nred neuronal.\n\nCIDFont+F1\n\nHerramientas para Machine Learning: ¿\n\nCIDFont+F1\n\nQué características y funcionalidades ofrecen Python,\nGoogle Colab y las bibliotecas Keras, TensorFlow y PyTorch? Explique cómo se complementan en\nel desarrollo de soluciones de Machine Le"
+        },
+        {
+          "id": 692,
+          "text": "resurgimiento de la Inteligencia artificial en 2008 Google logró importantes avances en el reconocimiento de voz y lanzó esta función en sus aplicaciones para smartphones en 2012 Android entrenó una red neuronal con 10 millones de vídeos de YouTube utilizando técnicas de git laarding sorprendentemente la red neuronal aprendió a reconocer la imagen de un gato sin haber sido específicamente enseñada sobre que es un gato este hito marcó el comienzo de una nueva era para el Deep y abrió nuevas posibilidades en el campo de la Inteligencia artificial en 2016 presenciamos otra victoria de la ia sob"
+        }
+      ],
+      "joined": "008–2012)\n\n[04:40 – 05:20]\n\n\"Una década después, los avances tecnológicos marcaron el resurgimiento de la Inteligencia Artificial.\"\n\n2008 — Reconocimiento de voz\n\nGoogle\n\n logró importantes avances en \n\nreconocimiento de voz\n\n y lanzó esa función en sus aplicaciones para \n\nsmartphones\n\n.\n\n2012 — La red neuronal que descubrió los gatos\n\nEn \n\n2012\n\n se entrenó una red neuronal con \n\n10 millones de videos de YouTube\n\n, utilizando técnicas de \n\nDeep Learning\n\n \n\n(audio: \"git laarding\"; el video atribuye el experimento a \"Android\", pero históricamente corresponde al equipo de Google Brain)\n\n.\n\nEl\n\nred neuronal artificial. Explique la\nfunción que cumplen las neuronas, las capas, los pesos y las funciones de activación.\n\nCIDFont+F1\n\nPropagación hacia atrás (Backpropagation): ¿\n\nCIDFont+F1\n\nEn qué consiste el algoritmo de propagación\nhacia atrás? Explique cuál es su importancia en el entrenamiento y ajuste de los pesos de una\nred neuronal.\n\nCIDFont+F1\n\nHerramientas para Machine Learning: ¿\n\nCIDFont+F1\n\nQué características y funcionalidades ofrecen Python,\nGoogle Colab y las bibliotecas Keras, TensorFlow y PyTorch? Explique cómo se complementan en\nel desarrollo de soluciones de Machine Le\n\nresurgimiento de la Inteligencia artificial en 2008 Google logró importantes avances en el reconocimiento de voz y lanzó esta función en sus aplicaciones para smartphones en 2012 Android entrenó una red neuronal con 10 millones de vídeos de YouTube utilizando técnicas de git laarding sorprendentemente la red neuronal aprendió a reconocer la imagen de un gato sin haber sido específicamente enseñada sobre que es un gato este hito marcó el comienzo de una nueva era para el Deep y abrió nuevas posibilidades en el campo de la Inteligencia artificial en 2016 presenciamos otra victoria de la ia sob"
+    }
+  ]
+}

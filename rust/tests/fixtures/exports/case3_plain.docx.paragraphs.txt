@@ -1,0 +1,3 @@
+Transcripción de AudioText
+Primer párrafo sin marcas de tiempo.
+Segundo párrafo con acentos: áéíóú ÁÉÍÓÚ ü ñ Ñ.

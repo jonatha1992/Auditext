@@ -2,9 +2,6 @@
   "version": "2.0.0",
   "tasks": [
     {
-      // PyInstaller borra y recrea dist/AudioText por completo, y ahi vive la
-      // base de datos del ejecutable. Sin este respaldo cada compilacion se
-      // lleva puesto el historial de transcripciones.
       "label": "Respaldar base del ejecutable",
       "type": "process",
       "command": "powershell.exe",
@@ -13,7 +10,7 @@
         "-ExecutionPolicy",
         "Bypass",
         "-Command",
-        "New-Item -ItemType Directory -Force -Path 'build' | Out-Null; if (Test-Path 'dist/AudioText/auditext.db') { Copy-Item 'dist/AudioText/auditext.db' 'build/auditext.db.bak' -Force; Write-Host 'Base respaldada en build/auditext.db.bak' } else { Write-Host 'Sin base previa que respaldar' }"
+        "New-Item -ItemType Directory -Force -Path 'build' | Out-Null; if (Test-Path 'dist/windows/AudioText/auditext.db') { Copy-Item 'dist/windows/AudioText/auditext.db' 'build/auditext.db.bak' -Force; Write-Host 'Base respaldada en build/auditext.db.bak' } else { Write-Host 'Sin base previa que respaldar' }"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
@@ -31,7 +28,11 @@
       "args": [
         "-m",
         "PyInstaller",
-        "AudioText.spec",
+        "python/AudioText.spec",
+        "--workpath",
+        "build",
+        "--distpath",
+        "dist/windows",
         "--noconfirm",
         "--clean"
       ],
@@ -53,7 +54,7 @@
         "-ExecutionPolicy",
         "Bypass",
         "-Command",
-        "if (Test-Path 'build/auditext.db.bak') { Copy-Item 'build/auditext.db.bak' 'dist/AudioText/auditext.db' -Force; Write-Host 'Base restaurada en dist/AudioText' } else { Write-Host 'Sin respaldo que restaurar' }"
+        "if (Test-Path 'build/auditext.db.bak') { Copy-Item 'build/auditext.db.bak' 'dist/windows/AudioText/auditext.db' -Force; Write-Host 'Base restaurada en dist/windows/AudioText' } else { Write-Host 'Sin respaldo que restaurar' }"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
@@ -65,7 +66,6 @@
       "problemMatcher": []
     },
     {
-      // Esta es la que conviene usar: respalda, compila y devuelve la base.
       "label": "Compilar Auditext (con respaldo)",
       "dependsOrder": "sequence",
       "dependsOn": [
@@ -77,6 +77,75 @@
         "kind": "build",
         "isDefault": true
       },
+      "problemMatcher": []
+    },
+    {
+      "label": "Compilar Auditext Rust",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "build",
+        "--release",
+        "--locked"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/rust",
+        "env": {
+          "AUDITEXT_HOME": "${workspaceFolder}"
+        }
+      },
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests Rust",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--locked"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/rust",
+        "env": {
+          "AUDITEXT_HOME": "${workspaceFolder}"
+        }
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Empaquetar Auditext Rust",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "rust/scripts/package_resolver.ps1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "AUDITEXT_HOME": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests Python",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "pytest",
+        "-q"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
       "problemMatcher": []
     }
   ]

@@ -129,8 +129,8 @@ Modos permitidos:
 - Seleccionar el micrófono del usuario.
 - Pegar programa, cronograma, temario o apuntes.
 - Cargar documentos locales compatibles.
-- Elegir un cuaderno/materia de NotebookLM.
-- Sincronizar una guía compacta del cuaderno antes de iniciar.
+- Elegir una materia con índice local del perfil de ingesta. Recordar la selección por identificador solo si la materia sigue disponible.
+- Resolver no conecta ni consulta NotebookLM. Si no hay índices, se puede pegar o cargar material. Si el índice no devuelve pasajes, se usa el contexto escrito activo; sin respaldo, no se consulta al proveedor de respuestas.
 
 ### 6.5 Práctica oral con profesor IA
 
@@ -178,7 +178,7 @@ no escucha audio del sistema ni espera una pregunta externa.
 - Mantener siempre el modo y la materia seleccionados.
 - Contestar exactamente la pregunta detectada.
 - Devolver una sola respuesta principal.
-- En Resolver: 2 a 3 oraciones y máximo 80 palabras.
+- En Resolver: guía oral con el núcleo en una o dos oraciones breves, máximo 55 palabras, y solo claves opcionales como apoyo. Si la consigna pide una sola frase, entregar una frase simple y natural, sin claves ni ampliación.
 - En los demás modos orales: máximo 2 oraciones y 55 palabras.
 - Omitir introducciones, alternativas, consejos e información lateral.
 - No traducir automáticamente al inglés en modos académicos.
@@ -285,7 +285,8 @@ Los estados no deben depender únicamente del color.
 - [x] Práctica oral actúa como profesor IA y no como asistente de respuestas.
 - [x] Examen oral conserva al profesor real como origen de las preguntas.
 - [x] El micrófono se reanuda después de cada pregunta del profesor IA.
-- [x] NotebookLM permite seleccionar una materia y sincronizar contexto.
+- [x] Práctica oral permite seleccionar una materia de NotebookLM y sincronizar contexto.
+- [x] Resolver solo lista materias indexadas localmente y no inicia tareas de NotebookLM.
 - [x] Las transcripciones incrementales no insertan saltos entre sílabas.
 - [x] Las pausas breves no crean múltiples preguntas.
 - [x] Las consignas académicas imperativas y elípticas producen una pregunta interpretada.
