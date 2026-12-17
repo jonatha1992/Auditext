@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use rusqlite::Connection;
+use diesel::prelude::*;
 use serde::Deserialize;
 
 use super::catalog::{
@@ -12,26 +12,6 @@ use super::catalog::{
 use super::lexical::retrieve_lexical;
 use super::tokenize::{select_context, tokenize};
 use super::{MaterialRetriever, resolve_prompt_context};
-
-const FTS_SCHEMA: &str = r"
-CREATE TABLE source(
-    id TEXT PRIMARY KEY, metadata TEXT NOT NULL, state TEXT NOT NULL,
-    attempts INTEGER NOT NULL DEFAULT 0, error TEXT, chars INTEGER
-);
-CREATE TABLE chunk(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    source_id TEXT NOT NULL REFERENCES source(id),
-    ordinal INTEGER NOT NULL,
-    text TEXT NOT NULL,
-    UNIQUE(source_id, ordinal)
-);
-CREATE VIRTUAL TABLE chunk_fts USING fts5(
-    text, content='chunk', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
-);
-CREATE TRIGGER chunk_insert AFTER INSERT ON chunk BEGIN
-    INSERT INTO chunk_fts(rowid, text) VALUES (new.id, new.text);
-END;
-";
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
@@ -47,19 +27,32 @@ fn create_sample_db(path: &Path, rows: &[(i64, &str, i64, &str)]) {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).expect("create parent");
     }
-    let conn = Connection::open(path).expect("open db");
-    conn.execute_batch(FTS_SCHEMA).expect("schema");
-    for &(id, source, ordinal, text) in rows {
-        conn.execute(
-            "INSERT OR IGNORE INTO source VALUES (?1, '{}', 'ok', 1, NULL, ?2)",
-            rusqlite::params![source, text.chars().count() as i64],
-        )
-        .expect("insert source");
-        conn.execute(
-            "INSERT INTO chunk(id, source_id, ordinal, text) VALUES (?1, ?2, ?3, ?4)",
-            rusqlite::params![id, source, ordinal, text],
-        )
-        .expect("insert chunk");
+    let mut conn = crate::db::connect(path).expect("open db");
+    crate::db::fts::ensure_notebook_schema(&mut conn).expect("schema");
+    use crate::db::schema::{chunk, source};
+    for &(id, source_id, ordinal, text) in rows {
+        diesel::insert_into(source::table)
+            .values((
+                source::id.eq(source_id),
+                source::metadata.eq("{}"),
+                source::state.eq("ok"),
+                source::attempts.eq(1i64),
+                source::error.eq(None::<String>),
+                source::chars.eq(Some(text.chars().count() as i64)),
+            ))
+            .on_conflict(source::id)
+            .do_nothing()
+            .execute(&mut conn)
+            .expect("insert source");
+        diesel::insert_into(chunk::table)
+            .values((
+                chunk::id.eq(id),
+                chunk::source_id.eq(source_id),
+                chunk::ordinal.eq(ordinal),
+                chunk::text.eq(text),
+            ))
+            .execute(&mut conn)
+            .expect("insert chunk");
     }
 }
 
@@ -124,17 +117,13 @@ fn local_subjects_and_profiles_read_catalog_and_defaults() {
     let alt_anchor = index_path("Facultad", PROJECTS_ID, Some(&root)).unwrap();
     let alt_dir = alt_anchor.parent().unwrap();
     std::fs::create_dir_all(alt_dir).unwrap();
-    let cat = Connection::open(alt_dir.join("catalog.sqlite3")).unwrap();
-    cat.execute(
-        "CREATE TABLE notebook (id TEXT PRIMARY KEY, title TEXT NOT NULL)",
-        [],
-    )
-    .unwrap();
-    cat.execute(
-        "INSERT INTO notebook(id, title) VALUES (?1, ?2)",
-        rusqlite::params![PROJECTS_ID, "Proyectos Alt"],
-    )
-    .unwrap();
+    let mut cat = crate::db::connect(&alt_dir.join("catalog.sqlite3")).unwrap();
+    crate::db::fts::ensure_notebook_table(&mut cat).unwrap();
+    use crate::db::schema::notebook;
+    diesel::insert_into(notebook::table)
+        .values((notebook::id.eq(PROJECTS_ID), notebook::title.eq("Proyectos Alt")))
+        .execute(&mut cat)
+        .unwrap();
     drop(cat);
 
     assert_eq!(local_profiles(Some(&root)), vec!["default", "Facultad"]);
@@ -198,12 +187,13 @@ fn contrast_pairs_and_prefix_fallback_work() {
             (3, "s3", 1, "El algoritmo heurístico estima el costo restante."),
         ],
     );
-    let conn = open_index_readonly(&db).unwrap();
-    let contrast = retrieve_lexical(&conn, "entorno determinista y no determinista", 1800).unwrap();
+    let mut conn = open_index_readonly(&db).unwrap();
+    let contrast =
+        retrieve_lexical(&mut conn, "entorno determinista y no determinista", 1800).unwrap();
     let ids: Vec<i64> = contrast.iter().map(|p| p.id).collect();
     assert_eq!(ids, vec![1, 2]);
 
-    let prefix = retrieve_lexical(&conn, "heurísticas", 1800).unwrap();
+    let prefix = retrieve_lexical(&mut conn, "heurísticas", 1800).unwrap();
     assert_eq!(prefix.len(), 1);
     assert_eq!(prefix[0].id, 3);
     drop(conn);

@@ -3,27 +3,15 @@
 use std::io;
 use std::path::{Path, PathBuf};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
 
 use crossbeam_channel::{Sender, unbounded};
-use rusqlite::{Connection, OpenFlags, params};
+use diesel::SqliteConnection;
+use diesel::prelude::*;
+use diesel::result::Error as DieselError;
 
+use crate::db;
+use crate::db::models::NuevaTranscripcion;
 use crate::domain::turn::{HISTORY_LIMIT, Turn};
-
-const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS transcripciones (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    file_path TEXT UNIQUE,
-    file_name TEXT,
-    duration TEXT,
-    transcription TEXT,
-    summary TEXT,
-    language TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)";
-
-const RECENT: &str = "SELECT id, transcription FROM transcripciones
-    WHERE file_path GLOB 'resolver-rust:*'
-    ORDER BY file_path DESC LIMIT ?1";
 
 pub fn database_path() -> PathBuf {
     database_path_with(crate::paths::data_home().ok(), std::env::var_os("AUDITEXT_DB").as_deref())
@@ -40,41 +28,58 @@ pub fn load(path: &Path) -> Result<Vec<Turn>, Box<dyn std::error::Error>> {
     if !path.try_exists()? {
         return Ok(Vec::new());
     }
-    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    conn.busy_timeout(Duration::from_millis(100))?;
-    let exists = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='transcripciones')",
-        [],
-        |row| row.get::<_, bool>(0),
-    )?;
-    if !exists {
-        return Ok(Vec::new());
-    }
-    let mut statement = conn.prepare(RECENT)?;
-    let mut turns = statement
-        .query_map([HISTORY_LIMIT], |row| {
-            // Archived IDs must not be mistaken for the live session's counters.
-            Ok(parse_transcript(
-                u64::MAX - row.get::<_, u64>(0)?,
-                &row.get::<_, String>(1)?,
-            ))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut conn = db::open_read_only(path)?;
+    use crate::db::schema::transcripciones::dsl as t;
+    let rows = t::transcripciones
+        .select((t::id, t::transcription.assume_not_null()))
+        .filter(t::file_path.ge("resolver-rust:").and(t::file_path.lt("resolver-rust;")))
+        .order(t::file_path.desc())
+        .limit(HISTORY_LIMIT as i64)
+        .load::<(i64, String)>(&mut conn);
+    let rows = match rows {
+        Ok(rows) => rows,
+        Err(DieselError::DatabaseError(_, info))
+            if info.message().contains("no such table: transcripciones") =>
+        {
+            return Ok(Vec::new());
+        }
+        Err(err) => return Err(err.into()),
+    };
+    let mut turns = rows
+        .into_iter()
+        .map(|(id, text)| parse_transcript(u64::MAX - id as u64, &text))
+        .collect::<Vec<_>>();
     turns.reverse();
     Ok(turns)
 }
 
-fn save(conn: &Connection, turn: &Turn) -> rusqlite::Result<()> {
-    // A text-only record has no audio path. The sortable key reuses Python's
-    // UNIQUE index and is allocated inside the insert, including across processes.
-    conn.execute(
-        "INSERT INTO transcripciones (file_path, file_name, duration, transcription, summary, language)
-         VALUES ('resolver-rust:' || printf('%020d', 1 + COALESCE(
-                     (SELECT seq FROM sqlite_sequence WHERE name='transcripciones'), 0)),
-                 ?1, '00:00', ?2, '', 'es')",
-        params![format!("Resolución: {}", turn.question), transcript(turn)],
-    )?;
-    Ok(())
+fn save(conn: &mut SqliteConnection, turn: &Turn) -> QueryResult<()> {
+    conn.immediate_transaction(|conn| {
+        use crate::db::schema::sqlite_sequence::dsl as seq;
+        let current = seq::sqlite_sequence
+            .filter(seq::name.eq("transcripciones"))
+            .select(seq::seq)
+            .first::<Option<i64>>(conn)
+            .optional()?
+            .flatten()
+            .unwrap_or(0);
+        let file_path = format!("resolver-rust:{:020}", current + 1);
+        let file_name = format!("Resolución: {}", turn.question);
+        let transcription = transcript(turn);
+        let record = NuevaTranscripcion {
+            file_path: &file_path,
+            file_name: &file_name,
+            duration: "00:00",
+            transcription: &transcription,
+            summary: "",
+            language: "es",
+        };
+        use crate::db::schema::transcripciones::dsl as t;
+        diesel::insert_into(t::transcripciones)
+            .values(&record)
+            .execute(conn)?;
+        Ok(())
+    })
 }
 
 fn transcript(turn: &Turn) -> String {
@@ -124,16 +129,14 @@ impl HistoryWriter {
         let worker = thread::Builder::new()
             .name("resolver-history".into())
             .spawn(move || {
-                let mut conn = None;
+                let mut conn: Option<SqliteConnection> = None;
                 for turn in rx {
-                    let result = (|| {
+                    let result = (|| -> Result<(), Box<dyn std::error::Error>> {
                         if conn.is_none() {
-                            let opened = Connection::open(&path)?;
-                            opened.busy_timeout(Duration::from_secs(2))?;
-                            opened.execute_batch(SCHEMA)?;
-                            conn = Some(opened);
+                            conn = Some(db::open(&path)?);
                         }
-                        save(conn.as_ref().expect("conexión inicializada"), &turn)
+                        save(conn.as_mut().expect("conexión inicializada"), &turn)?;
+                        Ok(())
                     })();
                     if let Err(err) = result {
                         eprintln!("[historial] Error guardando en {}: {err}", path.display());

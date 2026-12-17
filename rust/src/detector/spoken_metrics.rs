@@ -234,7 +234,7 @@ fn terminal_exam_prompt(text: &str) -> String {
         let prefix = &text[..boundary];
         let last_open = prefix.rfind('¿').map(|i| i as isize).unwrap_or(-1);
         let last_close = prefix.rfind('?').map(|i| i as isize).unwrap_or(-1);
-        if last_open > last_close {
+        if last_open > last_close || ends_with_own_question(prefix) {
             continue;
         }
         let check_src = if terminal.is_empty() {
@@ -255,6 +255,13 @@ fn terminal_exam_prompt(text: &str) -> String {
         }
     }
     terminal
+}
+
+/// Si lo anterior ya es una pregunta, no es preámbulo: se contestan las dos.
+fn ends_with_own_question(prefix: &str) -> bool {
+    let body = prefix.trim_end().trim_end_matches(['.', '!', '?', ',', ' ']);
+    let last = body.rsplit(['.', '!', '?']).next().unwrap_or("");
+    last.split_whitespace().count() >= 4 && super::patterns::QUESTION_START.is_match(last)
 }
 
 pub fn recover_f1_question(text: &str, material: &str) -> String {

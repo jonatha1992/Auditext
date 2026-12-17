@@ -2,20 +2,13 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use rusqlite::{Connection, params};
+use diesel::prelude::*;
+use diesel::result::QueryResult;
 
-const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS transcripciones (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    file_path TEXT UNIQUE,
-    file_name TEXT,
-    duration TEXT,
-    transcription TEXT,
-    summary TEXT,
-    language TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)";
+use crate::db;
+use crate::db::models::NuevaTranscripcion;
 
 #[derive(Debug, Clone)]
 pub struct LiveSessionRecord {
@@ -112,38 +105,58 @@ pub(crate) fn save_transcript(db_path: &Path, record: &LiveSessionRecord, prefix
         fs::create_dir_all(parent)
             .map_err(|err| format!("No se pudo crear carpeta de base de datos: {err}"))?;
     }
-    let conn = Connection::open(db_path)
+    let mut conn = db::open(db_path)
         .map_err(|err| format!("No se pudo abrir la base de datos: {err}"))?;
-    conn.busy_timeout(Duration::from_secs(2))
-        .map_err(|err| format!("Error configurando SQLite: {err}"))?;
-    conn.execute_batch(SCHEMA)
-        .map_err(|err| format!("Error asegurando esquema de historial: {err}"))?;
 
     let db_file_path = if let Some(path) = &txt_path {
         let path_str = path.to_string_lossy().into_owned();
-        conn.execute(
-            "INSERT INTO transcripciones (file_path, file_name, duration, transcription, summary, language)
-             VALUES (?1, ?2, ?3, ?4, '', ?5)",
-            params![path_str, safe_name, duration, text, language],
-        )
-        .map_err(|err| format!("No se pudo guardar en historial: {err}"))?;
+        let record = NuevaTranscripcion {
+            file_path: &path_str,
+            file_name: &safe_name,
+            duration: &duration,
+            transcription: text,
+            summary: "",
+            language,
+        };
+        use crate::db::schema::transcripciones::dsl as t;
+        diesel::insert_into(t::transcripciones)
+            .values(&record)
+            .execute(&mut conn)
+            .map_err(|err| format!("No se pudo guardar en historial: {err}"))?;
         path_str
     } else {
-        conn.execute(
-            "INSERT INTO transcripciones (file_path, file_name, duration, transcription, summary, language)
-             VALUES (?5 || printf('%020d', 1 + COALESCE(
-                         (SELECT seq FROM sqlite_sequence WHERE name='transcripciones'), 0)),
-                     ?1, ?2, ?3, '', ?4)",
-            params![safe_name, duration, text, language, prefix],
-        )
-        .map_err(|err| format!("No se pudo guardar en historial: {err}"))?;
-        let row_id = conn.last_insert_rowid();
-        conn.query_row(
-            "SELECT file_path FROM transcripciones WHERE id = ?1",
-            [row_id],
-            |row| row.get::<_, String>(0),
-        )
-        .map_err(|err| format!("No se pudo confirmar el registro guardado: {err}"))?
+        let file_path = conn
+            .immediate_transaction(|conn| -> QueryResult<String> {
+                use crate::db::schema::sqlite_sequence::dsl as seq;
+                let current = seq::sqlite_sequence
+                    .filter(seq::name.eq("transcripciones"))
+                    .select(seq::seq)
+                    .first::<Option<i64>>(conn)
+                    .optional()?
+                    .flatten()
+                    .unwrap_or(0);
+                let file_path = format!("{prefix}{:020}", current + 1);
+                let record = NuevaTranscripcion {
+                    file_path: &file_path,
+                    file_name: &safe_name,
+                    duration: &duration,
+                    transcription: text,
+                    summary: "",
+                    language,
+                };
+                use crate::db::schema::transcripciones::dsl as t;
+                diesel::insert_into(t::transcripciones)
+                    .values(&record)
+                    .execute(conn)?;
+                Ok(file_path)
+            })
+            .map_err(|err| format!("No se pudo guardar en historial: {err}"))?;
+        use crate::db::schema::transcripciones::dsl as t;
+        t::transcripciones
+            .filter(t::file_path.eq(file_path.as_str()))
+            .select(t::file_path.assume_not_null())
+            .first::<String>(&mut conn)
+            .map_err(|err| format!("No se pudo confirmar el registro guardado: {err}"))?
     };
 
     Ok(SavedLiveSession {
@@ -170,6 +183,9 @@ fn write_unique_txt(dir: &Path, base_name: &str, text: &str) -> Result<PathBuf, 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use diesel::connection::SimpleConnection;
+
+    use crate::db::schema::transcripciones::dsl as t;
 
     #[test]
     fn format_duration_handles_minutes_and_hours() {
@@ -187,8 +203,8 @@ mod tests {
         let out_dir = root.join("out");
 
         let schema_sql = include_str!("../../tests/fixtures/python_schema.sql");
-        let conn = Connection::open(&db_path).unwrap();
-        conn.execute_batch(schema_sql).unwrap();
+        let mut conn = db::connect(&db_path).unwrap();
+        conn.batch_execute(schema_sql).unwrap();
         drop(conn);
 
         let rec_txt = LiveSessionRecord {
@@ -214,17 +230,17 @@ mod tests {
         assert!(third.txt_path.is_none());
         assert!(third.db_file_path.starts_with("envivo-rust:"));
 
-        let conn = Connection::open(&db_path).unwrap();
-        let count: usize = conn
-            .query_row("SELECT COUNT(*) FROM transcripciones", [], |row| row.get(0))
-            .unwrap();
+        let mut conn = db::open_read_only(&db_path).unwrap();
+        let count: i64 = t::transcripciones.count().get_result(&mut conn).unwrap();
         assert_eq!(count, 3);
-        let (duration, lang, text): (String, String, String) = conn
-            .query_row(
-                "SELECT duration, language, transcription FROM transcripciones WHERE id = 1",
-                [],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-            )
+        let (duration, lang, text): (String, String, String) = t::transcripciones
+            .filter(t::id.eq(1i64))
+            .select((
+                t::duration.assume_not_null(),
+                t::language.assume_not_null(),
+                t::transcription.assume_not_null(),
+            ))
+            .first(&mut conn)
             .unwrap();
         assert_eq!(duration, "01:15");
         assert_eq!(lang, "es");

@@ -12,9 +12,10 @@ use std::fmt;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
-use rusqlite::Connection;
+use diesel::SqliteConnection;
 use serde::Serialize;
 
+use crate::db;
 use crate::rag::catalog::index_path;
 
 use self::cli::NlmClient;
@@ -102,7 +103,7 @@ pub enum ImportError {
     InvalidInput(String),
     Cli(String),
     Source(SourceError),
-    Sqlite(rusqlite::Error),
+    Sqlite(diesel::result::Error),
     Io(std::io::Error),
     Cancelled,
 }
@@ -127,8 +128,8 @@ impl From<SourceError> for ImportError {
     }
 }
 
-impl From<rusqlite::Error> for ImportError {
-    fn from(err: rusqlite::Error) -> Self {
+impl From<diesel::result::Error> for ImportError {
+    fn from(err: diesel::result::Error) -> Self {
         Self::Sqlite(err)
     }
 }
@@ -168,7 +169,7 @@ pub fn import_notebook(
         ImportError::InvalidInput("Ruta de índice inválida.".into())
     })?;
     std::fs::create_dir_all(parent)?;
-    let mut conn = Connection::open(&path)?;
+    let mut conn: SqliteConnection = db::connect(&path)?;
     let result = ingest_with_pause(
         &mut conn,
         |action, identifier| {

@@ -1,5 +1,13 @@
 //! Módulo RAG local para resolver contexto de estudio desde SQLite.
 
+use std::path::Path;
+use std::time::Duration;
+
+use diesel::SqliteConnection;
+use diesel::result::QueryResult;
+
+use crate::db;
+
 pub mod catalog;
 pub mod lexical;
 pub mod tokenize;
@@ -10,16 +18,22 @@ mod tests;
 pub use catalog::{SqliteMaterial, SubjectRef};
 pub use tokenize::select_context;
 
+pub fn open_index_readonly(path: &Path) -> QueryResult<SqliteConnection> {
+    let mut conn = db::open_read_only(path)?;
+    conn.set_busy_timeout(Duration::from_millis(50));
+    Ok(conn)
+}
+
 #[derive(Debug)]
 pub enum RagError {
-    Sqlite(rusqlite::Error),
+    Diesel(diesel::result::Error),
     InvalidScope,
 }
 
 impl std::fmt::Display for RagError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Sqlite(err) => write!(f, "sqlite error: {err}"),
+            Self::Diesel(err) => write!(f, "sqlite error: {err}"),
             Self::InvalidScope => write!(f, "invalid profile or notebook id"),
         }
     }
@@ -27,9 +41,9 @@ impl std::fmt::Display for RagError {
 
 impl std::error::Error for RagError {}
 
-impl From<rusqlite::Error> for RagError {
-    fn from(err: rusqlite::Error) -> Self {
-        Self::Sqlite(err)
+impl From<diesel::result::Error> for RagError {
+    fn from(err: diesel::result::Error) -> Self {
+        Self::Diesel(err)
     }
 }
 
