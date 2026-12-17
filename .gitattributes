@@ -1,0 +1,2 @@
+rust/src/coach/prompts/** text eol=lf
+rust/tests/fixtures/** text eol=lf

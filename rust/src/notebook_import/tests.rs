@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rusqlite::Connection;
+use diesel::Connection as _;
+use diesel::{QueryDsl, QueryableByName, RunQueryDsl};
+use diesel::sql_types::Text;
 use serde_json::{Value, json};
 
 use crate::rag::catalog::{DEFAULT_PROFILE, index_path, local_subjects, open_index_readonly};
@@ -83,7 +85,7 @@ fn canonical_json_matches_python_sort_and_separators() {
 
 #[test]
 fn ingest_reuses_retries_retains_prunes_and_cancels() {
-    let mut conn = Connection::open_in_memory().expect("in-memory db");
+    let mut conn = diesel::SqliteConnection::establish(":memory:").expect("in-memory db");
     let cancel = AtomicBool::new(false);
     let list = json!([{"id": SRC_A, "title": "Guía A"}, {"id": SRC_B, "title": "Guía B"}]);
     let mut attempts_b = 0usize;
@@ -199,42 +201,52 @@ fn fixture_sources() -> (Value, HashMap<&'static str, String>) {
     (list, contents)
 }
 
-fn dump_schema(conn: &Connection) -> Vec<(String, String)> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT type, name FROM sqlite_master
-             WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE 'chunk_fts_%'
-             ORDER BY type, name",
-        )
-        .expect("schema query");
-    stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-        .expect("schema map")
-        .map(|r| r.expect("schema row"))
-        .collect()
+#[derive(QueryableByName)]
+struct SchemaRow {
+    #[diesel(sql_type = Text)]
+    kind: String,
+    #[diesel(sql_type = Text)]
+    name: String,
+}
+
+fn dump_schema(conn: &mut diesel::SqliteConnection) -> Vec<(String, String)> {
+    diesel::sql_query(
+        "SELECT type AS kind, name FROM sqlite_master
+         WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE 'chunk_fts_%'
+         ORDER BY kind, name",
+    )
+    .load::<SchemaRow>(conn)
+    .expect("schema query")
+    .into_iter()
+    .map(|row| (row.kind, row.name))
+    .collect()
 }
 
 type SourceRow = (String, String, String, i64, Option<String>, Option<i64>);
 
-fn dump_sources(conn: &Connection) -> Vec<SourceRow> {
-    let mut stmt = conn
-        .prepare("SELECT id, metadata, state, attempts, error, chars FROM source ORDER BY id")
-        .expect("source query");
-    stmt.query_map([], |r| {
-        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))
-    })
-    .expect("source map")
-    .map(|r| r.expect("source row"))
-    .collect()
+fn dump_sources(conn: &mut diesel::SqliteConnection) -> Vec<SourceRow> {
+    use crate::db::schema::source;
+    source::table
+        .order(source::id)
+        .select((
+            source::id,
+            source::metadata,
+            source::state,
+            source::attempts,
+            source::error,
+            source::chars,
+        ))
+        .load(conn)
+        .expect("source query")
 }
 
-fn dump_chunks(conn: &Connection) -> Vec<(i64, String, i64, String)> {
-    let mut stmt = conn
-        .prepare("SELECT id, source_id, ordinal, text FROM chunk ORDER BY id")
-        .expect("chunk query");
-    stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
-        .expect("chunk map")
-        .map(|r| r.expect("chunk row"))
-        .collect()
+fn dump_chunks(conn: &mut diesel::SqliteConnection) -> Vec<(i64, String, i64, String)> {
+    use crate::db::schema::chunk;
+    chunk::table
+        .order(chunk::id)
+        .select((chunk::id, chunk::source_id, chunk::ordinal, chunk::text))
+        .load(conn)
+        .expect("chunk query")
 }
 
 #[test]
@@ -269,7 +281,8 @@ fn parity_index_matches_python_schema_rows_and_five_searches() {
     // 1. Construir índice en Rust.
     let rs_db_path = index_path(DEFAULT_PROFILE, NB_ID, Some(&rs_root)).unwrap();
     std::fs::create_dir_all(rs_db_path.parent().unwrap()).unwrap();
-    let mut rs_conn = Connection::open(&rs_db_path).unwrap();
+    let mut rs_conn =
+        diesel::SqliteConnection::establish(rs_db_path.to_string_lossy().as_ref()).unwrap();
     let cancel = AtomicBool::new(false);
     let rs_res = ingest_with_pause(
         &mut rs_conn,
@@ -356,12 +369,12 @@ print(json.dumps({
 
     // 3. Comparar esquema, filas y búsquedas desde Rust sobre ambas bases.
     let py_db_path = index_path(DEFAULT_PROFILE, NB_ID, Some(&py_root)).unwrap();
-    let py_conn = open_index_readonly(&py_db_path).expect("open py db");
-    let rs_conn = open_index_readonly(&rs_db_path).expect("open rs db");
+    let mut py_conn = open_index_readonly(&py_db_path).expect("open py db");
+    let mut rs_conn = open_index_readonly(&rs_db_path).expect("open rs db");
 
-    assert_eq!(dump_schema(&py_conn), dump_schema(&rs_conn), "SQLite schema mismatch");
-    assert_eq!(dump_sources(&py_conn), dump_sources(&rs_conn), "source table rows mismatch");
-    assert_eq!(dump_chunks(&py_conn), dump_chunks(&rs_conn), "chunk table rows mismatch");
+    assert_eq!(dump_schema(&mut py_conn), dump_schema(&mut rs_conn), "SQLite schema mismatch");
+    assert_eq!(dump_sources(&mut py_conn), dump_sources(&mut rs_conn), "source table rows mismatch");
+    assert_eq!(dump_chunks(&mut py_conn), dump_chunks(&mut rs_conn), "chunk table rows mismatch");
     assert_eq!(
         local_subjects(DEFAULT_PROFILE, Some(&py_root)),
         local_subjects(DEFAULT_PROFILE, Some(&rs_root)),
@@ -369,8 +382,8 @@ print(json.dumps({
     );
 
     for q in queries {
-        let py_hits = retrieve_lexical(&py_conn, q, 900).expect("rs lexical on py db");
-        let rs_hits = retrieve_lexical(&rs_conn, q, 900).expect("rs lexical on rs db");
+        let py_hits = retrieve_lexical(&mut py_conn, q, 900).expect("rs lexical on py db");
+        let rs_hits = retrieve_lexical(&mut rs_conn, q, 900).expect("rs lexical on rs db");
         assert!(!rs_hits.is_empty(), "búsqueda sin resultados: {q}");
         assert_eq!(py_hits, rs_hits, "Rust lexical search diverged for: {q}");
     }

@@ -15,6 +15,8 @@ pub const FLUSH_IDLE_DURATION: Duration = Duration::from_millis(2500);
 pub const ORPHAN_TTL: Duration = Duration::from_secs(7);
 pub const ORPHAN_MAX_PARTS: usize = 2;
 pub const ORPHAN_MAX_CHARS: usize = 240;
+/// Una consigna que llega pegada a la pregunta anterior se contesta junto con ella.
+pub const FOLLOW_UP_MERGE_WINDOW: Duration = Duration::from_secs(6);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DetectedTurn {
@@ -57,6 +59,7 @@ pub struct TurnTracker {
     last_speech_ts: Option<Instant>,
     last_flushed_key: Option<String>,
     orphan_fragments: Vec<(String, Instant)>,
+    last_accepted: Option<(String, Instant)>,
     next_turn_id: u64,
 }
 
@@ -69,6 +72,7 @@ impl TurnTracker {
             last_speech_ts: None,
             last_flushed_key: None,
             orphan_fragments: Vec::new(),
+            last_accepted: None,
             next_turn_id: 1,
         }
     }
@@ -78,6 +82,7 @@ impl TurnTracker {
         self.reset_active_speech();
         self.orphan_fragments.clear();
         self.last_flushed_key = None;
+        self.last_accepted = None;
     }
 
     pub fn material(&self) -> &str {
@@ -158,6 +163,7 @@ impl TurnTracker {
         let raw_trimmed = raw_turn.trim();
         self.orphan_fragments
             .retain(|(frag, _)| frag != raw_trimmed);
+        let question = self.merge_follow_up(question, Instant::now());
         let turn_id = self.allocate_turn_id();
         let intent = infer_question_intent(&question).to_string();
         DetectedTurn {
@@ -199,10 +205,11 @@ impl TurnTracker {
     ) -> TurnAction {
         let (interpretation, cancel_orphans, antecedent) = self.interpret_or_hold(fragment, now);
         if let Some(interp) = interpretation {
+            let question = self.merge_follow_up(interp.question, now);
             let turn_id = self.allocate_turn_id();
             return TurnAction::Accepted(DetectedTurn {
                 turn_id,
-                question: interp.question,
+                question,
                 normalized: interp.normalized,
                 heard: fragment.to_string(),
                 intent: interp.intent,
@@ -300,6 +307,20 @@ impl TurnTracker {
         }
 
         (None, Vec::new(), None)
+    }
+
+    fn merge_follow_up(&mut self, question: String, now: Instant) -> String {
+        let merged = match &self.last_accepted {
+            Some((previous, at))
+                if now.saturating_duration_since(*at) <= FOLLOW_UP_MERGE_WINDOW
+                    && !previous.contains(question.trim_end_matches('?')) =>
+            {
+                format!("{previous} {question}")
+            }
+            _ => question,
+        };
+        self.last_accepted = Some((merged.clone(), now));
+        merged
     }
 
     fn allocate_turn_id(&mut self) -> u64 {

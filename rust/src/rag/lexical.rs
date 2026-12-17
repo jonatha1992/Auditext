@@ -4,9 +4,14 @@ use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
+use diesel::prelude::*;
+use diesel::result::QueryResult;
+use diesel::sqlite::SqliteConnection;
 use regex::Regex;
-use rusqlite::{Connection, params, params_from_iter};
 use unicode_normalization::UnicodeNormalization;
+
+use crate::db::fts;
+use crate::db::schema::chunk;
 
 use super::tokenize::tokenize;
 
@@ -40,24 +45,10 @@ fn strip_flexion(term: &str) -> &str {
     term
 }
 
-pub fn ranked_ids(conn: &Connection, match_expr: &str, limit: usize) -> rusqlite::Result<Vec<i64>> {
-    let mut stmt = conn.prepare_cached(
-        "SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH ?1 ORDER BY rank, rowid LIMIT ?2",
-    )?;
-    let rows = stmt.query_map(params![match_expr, limit as i64], |row| row.get::<_, i64>(0))?;
-    rows.collect()
-}
-
-fn doc_freq(conn: &Connection, term: &str) -> rusqlite::Result<i64> {
-    let mut stmt = conn.prepare_cached("SELECT count(*) FROM chunk_fts WHERE chunk_fts MATCH ?1")?;
-    let quoted = format!("\"{term}\"");
-    stmt.query_row(params![quoted], |row| row.get::<_, i64>(0))
-}
-
-fn rare_conjunction(conn: &Connection, terms: &[String]) -> rusqlite::Result<Vec<i64>> {
+fn rare_conjunction(conn: &mut SqliteConnection, terms: &[String]) -> QueryResult<Vec<i64>> {
     let mut present: Vec<(i64, &str)> = Vec::new();
     for term in terms {
-        let df = doc_freq(conn, term)?;
+        let df = fts::chunk_doc_freq(conn, &format!("\"{term}\""))?;
         if df > 0 {
             present.push((df, term.as_str()));
         }
@@ -69,7 +60,7 @@ fn rare_conjunction(conn: &Connection, terms: &[String]) -> rusqlite::Result<Vec
     let rarest: Vec<&str> = present.into_iter().take(4).map(|(_, t)| t).collect();
     for (idx, left) in rarest.iter().enumerate() {
         for right in &rarest[idx + 1..] {
-            let hits = ranked_ids(conn, &format!("\"{left}\" AND \"{right}\""), 6)?;
+            let hits = fts::chunk_ranked_ids(conn, &format!("\"{left}\" AND \"{right}\""), 6)?;
             if !hits.is_empty() {
                 return Ok(hits);
             }
@@ -78,7 +69,7 @@ fn rare_conjunction(conn: &Connection, terms: &[String]) -> rusqlite::Result<Vec
     Ok(Vec::new())
 }
 
-fn contrast_pairs(conn: &Connection, query: &str) -> rusqlite::Result<Vec<i64>> {
+fn contrast_pairs(conn: &mut SqliteConnection, query: &str) -> QueryResult<Vec<i64>> {
     let words: Vec<&str> = word_regex().find_iter(query).map(|m| m.as_str()).collect();
     let normalized: Vec<String> = words
         .iter()
@@ -99,21 +90,21 @@ fn contrast_pairs(conn: &Connection, query: &str) -> rusqlite::Result<Vec<i64>> 
             continue;
         };
         let negated = format!("\"{modifier} {term}\"");
-        let pos_hits = ranked_ids(conn, &format!("\"{term}\" NOT {negated}"), 3)?;
+        let pos_hits = fts::chunk_ranked_ids(conn, &format!("\"{term}\" NOT {negated}"), 3)?;
         let head = if positive > 0 {
             normalized[positive - 1].as_str()
         } else {
             ""
         };
         let contextual = if !head.is_empty() {
-            ranked_ids(conn, &format!("\"{head} {modifier} {term}\""), 3)?
+            fts::chunk_ranked_ids(conn, &format!("\"{head} {modifier} {term}\""), 3)?
         } else {
             Vec::new()
         };
         let neg_hits = if !contextual.is_empty() {
             contextual
         } else {
-            ranked_ids(conn, &negated, 3)?
+            fts::chunk_ranked_ids(conn, &negated, 3)?
         };
         for (&p, &n) in pos_hits.iter().zip(neg_hits.iter()) {
             keys.push(p);
@@ -182,32 +173,29 @@ fn excerpt(text: &str, terms: &[String], limit: usize) -> String {
 }
 
 fn pack_context(
-    conn: &Connection,
+    conn: &mut SqliteConnection,
     keys: &[i64],
     budget: usize,
     terms: &[String],
-) -> rusqlite::Result<Vec<Passage>> {
+) -> QueryResult<Vec<Passage>> {
     if keys.is_empty() || budget == 0 {
         return Ok(Vec::new());
     }
-    let marks = vec!["?"; keys.len()].join(",");
-    let sql = format!("SELECT id, source_id, text FROM chunk WHERE id IN ({marks})");
-    let mut stmt = conn.prepare(&sql)?;
-    let mut rows: HashMap<i64, (String, String)> = HashMap::with_capacity(keys.len());
-    let mapped = stmt.query_map(params_from_iter(keys.iter().copied()), |row| {
-        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
-    })?;
-    for item in mapped {
-        let (id, source_id, text) = item?;
-        rows.insert(id, (source_id, text));
+    let rows: Vec<(i64, String, String)> = chunk::table
+        .filter(chunk::id.eq_any(keys))
+        .select((chunk::id, chunk::source_id, chunk::text))
+        .load(conn)?;
+    let mut mapped: HashMap<i64, (String, String)> = HashMap::with_capacity(keys.len());
+    for (id, source_id, text) in rows {
+        mapped.insert(id, (source_id, text));
     }
 
     let present_keys: Vec<i64> = keys
         .iter()
         .copied()
-        .filter(|k| rows.contains_key(k))
+        .filter(|k| mapped.contains_key(k))
         .collect();
-    let ordered = diversify_by_source(&present_keys, &rows);
+    let ordered = diversify_by_source(&present_keys, &mapped);
     let slot_limit = if budget >= MIN_SLOT * MAX_SLOTS {
         (budget - 2 * (MAX_SLOTS - 1)) / MAX_SLOTS
     } else {
@@ -218,7 +206,7 @@ fn pack_context(
     let mut seen_texts: HashSet<String> = HashSet::new();
     let mut remaining = budget as isize;
     for key in ordered {
-        let (source_id, text) = &rows[&key];
+        let (source_id, text) = &mapped[&key];
         if !seen_texts.insert(text.clone()) {
             continue;
         }
@@ -239,10 +227,10 @@ fn pack_context(
 }
 
 pub fn retrieve_lexical(
-    conn: &Connection,
+    conn: &mut SqliteConnection,
     query: &str,
     budget: usize,
-) -> rusqlite::Result<Vec<Passage>> {
+) -> QueryResult<Vec<Passage>> {
     if budget == 0 {
         return Ok(Vec::new());
     }
@@ -264,7 +252,7 @@ pub fn retrieve_lexical(
         .map(|t| format!("\"{t}\""))
         .collect::<Vec<_>>()
         .join(" OR ");
-    keys.extend(ranked_ids(conn, &or_query, CANDIDATES)?);
+    keys.extend(fts::chunk_ranked_ids(conn, &or_query, CANDIDATES)?);
 
     if keys.is_empty() {
         let mut seen_prefixes = HashSet::new();
@@ -276,7 +264,7 @@ pub fn retrieve_lexical(
             .map(|p| format!("\"{p}\"*"))
             .collect();
         if !clauses.is_empty() {
-            keys = ranked_ids(conn, &clauses.join(" OR "), CANDIDATES)?;
+            keys = fts::chunk_ranked_ids(conn, &clauses.join(" OR "), CANDIDATES)?;
         }
     }
 

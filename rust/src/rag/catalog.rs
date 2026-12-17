@@ -2,10 +2,12 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use rusqlite::{Connection, OpenFlags};
+use diesel::prelude::*;
 
+use crate::db;
+
+pub use super::open_index_readonly;
 use super::lexical::{Passage, retrieve_lexical};
 use super::tokenize::select_context;
 use super::{MaterialRetriever, RagError};
@@ -114,15 +116,6 @@ pub fn index_path(profile: &str, notebook_id: &str, root: Option<&Path>) -> Opti
     )
 }
 
-pub fn open_index_readonly(path: &Path) -> rusqlite::Result<Connection> {
-    let conn = Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )?;
-    conn.busy_timeout(Duration::from_millis(50))?;
-    Ok(conn)
-}
-
 pub fn local_subjects(profile: &str, root: Option<&Path>) -> Vec<SubjectRef> {
     let Some(anchor) = index_path(profile, IA_ID, root) else {
         return Vec::new();
@@ -133,17 +126,16 @@ pub fn local_subjects(profile: &str, root: Option<&Path>) -> Vec<SubjectRef> {
     let catalog = dir.join("catalog.sqlite3");
     let mut registered: HashMap<String, SubjectRef> = HashMap::new();
     if catalog.is_file()
-        && let Ok(conn) = open_index_readonly(&catalog)
-        && let Ok(mut stmt) = conn.prepare("SELECT id, title FROM notebook")
-        && let Ok(rows) = stmt.query_map([], |row| {
-            Ok(SubjectRef {
-                id: row.get(0)?,
-                title: row.get(1)?,
-            })
-        })
+        && let Ok(mut conn) = db::open_read_only(&catalog)
     {
-        for ref_item in rows.flatten() {
-            registered.insert(ref_item.id.clone(), ref_item);
+        use crate::db::schema::notebook::dsl as nb;
+        if let Ok(rows) = nb::notebook
+            .select((nb::id, nb::title))
+            .load::<(String, String)>(&mut conn)
+        {
+            for (id, title) in rows {
+                registered.insert(id.clone(), SubjectRef { id, title });
+            }
         }
     }
 
@@ -180,8 +172,8 @@ pub fn resolve_initial_subject<'a>(subjects: &'a [SubjectRef], saved_id: Option<
 
 pub fn load_subject_material(subject: &SubjectRef, root: &Path) -> Result<SqliteMaterial, RagError> {
     let mut material = SqliteMaterial::from_scope(DEFAULT_PROFILE, &subject.id, Some(root), "")?;
-    let conn = open_index_readonly(&material.index)?;
-    conn.prepare("SELECT rowid FROM chunk_fts LIMIT 0")?;
+    let mut conn = db::open_read_only(&material.index)?;
+    crate::db::fts::ensure_chunk_fts(&mut conn)?;
     material.title.clone_from(&subject.title);
     Ok(material)
 }
@@ -254,10 +246,9 @@ impl SqliteMaterial {
         question: &str,
         budget: usize,
     ) -> Result<Vec<Passage>, RagError> {
-        let conn = open_index_readonly(&self.index)?;
-        conn.execute_batch("BEGIN")?;
-        let result = retrieve_lexical(&conn, question, budget);
-        let _ = conn.execute_batch("COMMIT");
+        let mut conn = open_index_readonly(&self.index)?;
+        let result =
+            conn.transaction::<_, diesel::result::Error, _>(|tx| retrieve_lexical(tx, question, budget));
         Ok(result?)
     }
 }

@@ -1,19 +1,47 @@
 //! Pruebas de persistencia y carga del historial en SQLite.
 
 use super::*;
+use crate::db;
+use crate::db::schema::transcripciones;
 use crate::domain::events::UiEvent;
 use crate::domain::turn::{ResolverState, SessionStatus};
+use diesel::QueryableByName;
+use diesel::connection::SimpleConnection;
+use diesel::sql_types::{BigInt, Text};
+
+#[derive(QueryableByName)]
+struct PlanRow {
+    #[diesel(sql_type = Text)]
+    detail: String,
+}
+
+#[derive(QueryableByName)]
+struct TableInfoRow {
+    #[diesel(sql_type = Text)]
+    col_name: String,
+    #[diesel(sql_type = Text)]
+    col_type: String,
+}
+
+#[derive(QueryableByName)]
+struct IndexListRow {
+    #[diesel(sql_type = BigInt)]
+    is_unique: i64,
+}
 
 #[test]
 fn writer_flushes_to_python_history_and_loads_only_the_latest_turns() {
     let path = std::env::temp_dir().join(format!("resolver-history-{}.db", std::process::id()));
-    let conn = Connection::open(&path).unwrap();
-    conn.execute_batch(SCHEMA).unwrap();
-    conn.execute(
-        "INSERT INTO transcripciones (file_path, file_name, transcription) VALUES (?1, ?2, ?3)",
-        ["entrevista.txt", "Entrevista", "registro de Python"],
-    )
-    .unwrap();
+    let _ = std::fs::remove_file(&path);
+    let mut conn = db::open(&path).unwrap();
+    diesel::insert_into(transcripciones::table)
+        .values((
+            transcripciones::file_path.eq("entrevista.txt"),
+            transcripciones::file_name.eq("Entrevista"),
+            transcripciones::transcription.eq("registro de Python"),
+        ))
+        .execute(&mut conn)
+        .unwrap();
     assert!(load(&path).unwrap().is_empty());
 
     let (error_tx, error_rx) = unbounded();
@@ -36,17 +64,34 @@ fn writer_flushes_to_python_history_and_loads_only_the_latest_turns() {
     drop(writer);
     assert!(error_rx.try_iter().next().is_none());
 
-    let count: usize = conn
-        .query_row("SELECT COUNT(*) FROM transcripciones", [], |row| row.get(0))
+    let count: i64 = transcripciones::table
+        .count()
+        .get_result(&mut conn)
         .unwrap();
-    assert_eq!(count, HISTORY_LIMIT + 4);
-    let plan: String = conn
-        .query_row(
-            &format!("EXPLAIN QUERY PLAN {RECENT}"),
-            [HISTORY_LIMIT],
-            |row| row.get(3),
+    assert_eq!(count as usize, HISTORY_LIMIT + 4);
+    let query = transcripciones::table
+        .select((transcripciones::id, transcripciones::transcription))
+        .filter(
+            transcripciones::file_path
+                .ge("resolver-rust:")
+                .and(transcripciones::file_path.lt("resolver-rust;")),
         )
-        .unwrap();
+        .order(transcripciones::file_path.desc())
+        .limit(HISTORY_LIMIT as i64);
+    let sql = format!(
+        "EXPLAIN QUERY PLAN {}",
+        diesel::debug_query::<diesel::sqlite::Sqlite, _>(&query)
+    );
+    let plan = diesel::sql_query(sql)
+        .bind::<Text, _>("resolver-rust:")
+        .bind::<Text, _>("resolver-rust;")
+        .bind::<diesel::sql_types::BigInt, _>(HISTORY_LIMIT as i64)
+        .load::<PlanRow>(&mut conn)
+        .unwrap()
+        .into_iter()
+        .map(|row| row.detail)
+        .collect::<Vec<_>>()
+        .join("\n");
     assert!(
         plan.contains("USING INDEX sqlite_autoindex_transcripciones_1"),
         "{plan}"
@@ -101,18 +146,17 @@ fn python_schema_fixture_matches_history_columns_and_roundtrips() {
     let schema_sql = include_str!("../../tests/fixtures/python_schema.sql");
     let path = std::env::temp_dir().join(format!("resolver-py-schema-{}.db", std::process::id()));
     let _ = std::fs::remove_file(&path);
-    let conn = Connection::open(&path).unwrap();
-    conn.execute_batch(schema_sql).unwrap();
+    let mut conn = db::connect(&path).unwrap();
+    conn.batch_execute(schema_sql).unwrap();
 
-    let mut stmt = conn.prepare("PRAGMA table_info(transcripciones)").unwrap();
-    let cols: std::collections::HashMap<String, String> = stmt
-        .query_map([], |row| {
-            Ok((row.get::<_, String>(1)?, row.get::<_, String>(2)?.to_ascii_uppercase()))
-        })
-        .unwrap()
-        .map(Result::unwrap)
-        .collect();
-    drop(stmt);
+    let cols: std::collections::HashMap<String, String> = diesel::sql_query(
+        "SELECT name AS col_name, type AS col_type FROM pragma_table_info('transcripciones')",
+    )
+    .load::<TableInfoRow>(&mut conn)
+    .unwrap()
+    .into_iter()
+    .map(|row| (row.col_name, row.col_type.to_ascii_uppercase()))
+    .collect();
 
     for (name, expected_type) in [
         ("id", "INTEGER"),
@@ -131,12 +175,13 @@ fn python_schema_fixture_matches_history_columns_and_roundtrips() {
         );
     }
 
-    let mut idx_stmt = conn.prepare("PRAGMA index_list(transcripciones)").unwrap();
-    let has_unique_index = idx_stmt
-        .query_map([], |row| Ok(row.get::<_, i64>(2)? != 0))
-        .unwrap()
-        .any(Result::unwrap);
-    drop(idx_stmt);
+    let has_unique_index = diesel::sql_query(
+        "SELECT \"unique\" AS is_unique FROM pragma_index_list('transcripciones')",
+    )
+    .load::<IndexListRow>(&mut conn)
+    .unwrap()
+    .into_iter()
+    .any(|row| row.is_unique != 0);
     assert!(has_unique_index, "falta índice UNIQUE en transcripciones.file_path");
     drop(conn);
 
@@ -186,13 +231,15 @@ fn save_resolver_session_writes_db_row_and_txt_file() {
     assert!(body.contains("¿Qué es A*?"));
     assert!(body.contains("IDEAS CLAVE"));
     assert!(body.contains("- Usa f = g + h"));
-    let conn = Connection::open(&db).unwrap();
-    let (row_name, row_path): (String, String) = conn
-        .query_row(
-            "SELECT file_name, file_path FROM transcripciones WHERE file_path = ?1",
-            [&saved.db_file_path],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
+    let mut conn = db::open_read_only(&db).unwrap();
+    use crate::db::schema::transcripciones::dsl as t;
+    let (row_name, row_path): (String, String) = t::transcripciones
+        .filter(t::file_path.eq(saved.db_file_path.as_str()))
+        .select((
+            t::file_name.assume_not_null(),
+            t::file_path.assume_not_null(),
+        ))
+        .first(&mut conn)
         .unwrap();
     assert_eq!(row_name, "Resolución Inteligencia Artificial");
     assert_eq!(row_path, txt.to_string_lossy());

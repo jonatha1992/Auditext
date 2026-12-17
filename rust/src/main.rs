@@ -5,6 +5,7 @@
 mod audio;
 mod coach;
 mod config;
+mod db;
 mod detector;
 mod diligence;
 mod domain;
