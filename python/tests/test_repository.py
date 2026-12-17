@@ -150,3 +150,86 @@ class TestSQLiteTranscriptionRepository(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_old_schema_and_repository_operations(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as conn:
+        conn.executescript("""
+            CREATE TABLE transcripciones (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, file_path TEXT UNIQUE,
+                file_name TEXT, duration TEXT, transcription TEXT, summary TEXT,
+                language TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT);
+            CREATE TABLE chat_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, file_path TEXT NOT NULL,
+                role TEXT NOT NULL, content TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX idx_chat_messages_file ON chat_messages (file_path, id);
+            INSERT INTO transcripciones (file_path, file_name, duration, transcription)
+                VALUES ('old.wav', 'old.wav', '1', 'old text');
+            INSERT INTO app_settings VALUES ('theme', 'dark');
+            INSERT INTO chat_messages (file_path, role, content)
+                VALUES ('old.wav', 'user', 'old question');
+        """)
+    repo = SQLiteTranscriptionRepository(str(path))
+    repo.init_db()
+    assert repo.get('old.wav').transcription == 'old text'
+    assert repo.get_setting('theme') == 'dark'
+    assert repo.get_chat_messages('old.wav')[0]['content'] == 'old question'
+    repo.set_setting('theme', 'light')
+    repo.update_summary('old.wav', 'summary')
+    repo.add_chat_message('old.wav', 'assistant', 'answer')
+    assert repo.get_setting('theme') == 'light'
+    assert repo.get('old.wav').summary == 'summary'
+    assert [m['content'] for m in repo.get_chat_messages('old.wav')] == ['old question', 'answer']
+    repo.clear_chat('old.wav')
+    assert repo.get_chat_messages('old.wav') == []
+    repo.add_chat_message('old.wav', 'user', 'again')
+    repo.delete('old.wav')
+    assert repo.get('old.wav') is None
+    assert repo.get_chat_messages('old.wav') == []
+
+
+def test_managed_audio_and_clear(tmp_path):
+    repo = SQLiteTranscriptionRepository(str(tmp_path / 'db.sqlite'))
+    repo.init_db()
+    source = tmp_path / 'source.wav'
+    source.write_bytes(b'audio')
+    managed = repo.import_audio_to_system(str(source))
+    assert open(managed, 'rb').read() == b'audio'
+    assert repo.import_audio_to_system(managed) == managed
+    assert repo.import_audio_to_system('missing.wav') == 'missing.wav'
+    repo.save(TranscriptionRecord(managed, 'source.wav', '1', 'text'))
+    repo.add_chat_message(managed, 'user', 'question')
+    repo.clear()
+    assert repo.get_all() == []
+    assert repo.get_chat_messages(managed) == []
+
+
+def test_suffix_matching_escapes_wildcards_and_requires_numeric_prefix(tmp_path):
+    repo = SQLiteTranscriptionRepository(str(tmp_path / 'db.sqlite'))
+    repo.init_db()
+    repo.save(TranscriptionRecord('folder/123_a%_b.wav', 'a%_b.wav', '1', 'correct'))
+    repo.save(TranscriptionRecord('folder/notnumeric_aX_b.wav', 'other', '1', 'wrong'))
+    assert repo.get('elsewhere/a%_b.wav').transcription == 'correct'
+    assert repo.get('elsewhere/aX_b.wav') is None
+
+
+def test_delete_only_managed_audio_and_its_chat(tmp_path):
+    repo = SQLiteTranscriptionRepository(str(tmp_path / 'db.sqlite'))
+    repo.init_db()
+    source = tmp_path / 'source.wav'
+    source.write_bytes(b'audio')
+    managed = repo.save(TranscriptionRecord(str(source), 'source.wav', '1', 'text'))
+    repo.add_chat_message(managed, 'user', 'question')
+    repo.add_chat_message('other', 'user', 'keep')
+    repo.delete(managed)
+    assert not os.path.exists(managed)
+    assert source.exists()
+    assert repo.get_chat_messages(managed) == []
+    assert repo.get_chat_messages('other')[0]['content'] == 'keep'

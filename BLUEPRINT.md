@@ -502,3 +502,7 @@ Se incorporó la pantalla nativa **Diligencia** (`rust/src/diligence/` + `rust/s
 - Ejecutar build/QA manual de la interfaz en un entorno de escritorio cuando cambien componentes GUI.
 - Rust: resolver los 46 hallazgos pendientes de `logs/AUDITORIA-RUST.md` y agregar microinteracciones (spinner de carga, toasts, animaciones cortas), con diseño de Claude antes de implementar.
 - Fase 8: retirar una pantalla de Python solo cuando Jonatan la probó en Rust.
+
+## Persistencia
+
+SQLite usa modelos SQLAlchemy 2 (ORM, sin SQL a mano) y sesiones por operación en `python/infrastructure/persistence/`; `create_all` conserva el esquema existente y crea tablas e índice faltantes. El historial mantiene la interfaz `get_all()` existente.
