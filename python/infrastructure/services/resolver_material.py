@@ -10,11 +10,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
-from core.paths import data_root
+os.environ.setdefault('DISABLE_SQLALCHEMY_CEXT_RUNTIME', '1')
+from sqlalchemy import Column, Text, create_engine, select  # noqa: E402
+from sqlalchemy.dialects.sqlite import insert  # noqa: E402
+from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
+from sqlalchemy.orm import DeclarativeBase, Session  # noqa: E402
+from sqlalchemy.pool import NullPool  # noqa: E402
 
-from infrastructure.services.notebook_lexical import retrieve_lexical
-from infrastructure.services.notebooklm_service import NotebookRef
-from infrastructure.services.temario_index import select_context
+from core.paths import data_root  # noqa: E402
+
+from infrastructure.services.notebook_lexical import retrieve_lexical  # noqa: E402
+from infrastructure.services.notebooklm_service import NotebookRef  # noqa: E402
+from infrastructure.services.temario_index import select_context  # noqa: E402
 
 DEFAULT_PROFILE = 'default'
 IA_ID = '03801fa9-e1e9-4d82-9737-8bf7f6f4f23f'
@@ -47,12 +54,43 @@ def index_path(profile: str | None, notebook_id: str, *, root: Path | None = Non
     return root / namespace / f'{notebook_id}.sqlite3'
 
 
+class _CatalogBase(DeclarativeBase):
+    pass
+
+
+class _CatalogNotebook(_CatalogBase):
+    """Materia importada en el catálogo local de un perfil (catalog.sqlite3)."""
+    __tablename__ = 'notebook'
+    id = Column(Text, primary_key=True)
+    title = Column(Text, nullable=False)
+
+
+def _catalog_engine(path: Path, *, read_only: bool):
+    connect = (lambda: open_index(path)) if read_only else (lambda: sqlite3.connect(path))
+    return create_engine('sqlite://', creator=connect, poolclass=NullPool)
+
+
 def register_local_subject(directory: Path, ref: NotebookRef) -> None:
-    with closing(sqlite3.connect(directory / 'catalog.sqlite3')) as conn, conn:
-        conn.execute('CREATE TABLE IF NOT EXISTS notebook (id TEXT PRIMARY KEY, title TEXT NOT NULL)')
-        conn.execute('''INSERT INTO notebook(id, title) VALUES (?, ?)
-                        ON CONFLICT(id) DO UPDATE SET title=excluded.title
-                        WHERE notebook.title <> excluded.title''', (ref.id, ref.title))
+    engine = _catalog_engine(directory / 'catalog.sqlite3', read_only=False)
+    try:
+        _CatalogBase.metadata.create_all(engine)
+        stmt = insert(_CatalogNotebook).values(id=ref.id, title=ref.title)
+        stmt = stmt.on_conflict_do_update(index_elements=[_CatalogNotebook.id], set_={'title': stmt.excluded.title},
+                                          where=_CatalogNotebook.title != stmt.excluded.title)
+        with Session(engine) as session, session.begin():
+            session.execute(stmt)
+    finally:
+        engine.dispose()
+
+
+def _registered_subjects(catalog: Path) -> dict[str, NotebookRef]:
+    engine = _catalog_engine(catalog, read_only=True)
+    try:
+        with Session(engine) as session:
+            rows = session.execute(select(_CatalogNotebook.id, _CatalogNotebook.title))
+            return {key: NotebookRef(key, title) for key, title in rows}
+    finally:
+        engine.dispose()
 
 
 def local_subjects(profile: str | None) -> list[NotebookRef]:
@@ -63,10 +101,8 @@ def local_subjects(profile: str | None) -> list[NotebookRef]:
     registered: dict[str, NotebookRef] = {}
     if catalog.is_file():
         try:
-            with closing(open_index(catalog)) as conn:
-                registered = {key: NotebookRef(key, title) for key, title in
-                              conn.execute('SELECT id, title FROM notebook')}
-        except sqlite3.Error as exc:
+            registered = _registered_subjects(catalog)
+        except (sqlite3.Error, SQLAlchemyError) as exc:
             logging.getLogger(__name__).info('Catálogo local de Resolver no disponible (%s)', type(exc).__name__)
     subjects = []
     if profile == DEFAULT_PROFILE:

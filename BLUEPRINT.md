@@ -505,4 +505,4 @@ Se incorporó la pantalla nativa **Diligencia** (`rust/src/diligence/` + `rust/s
 
 ## Persistencia
 
-SQLite usa modelos SQLAlchemy 2 (ORM, sin SQL a mano) y sesiones por operación en `python/infrastructure/persistence/`; `create_all` conserva el esquema existente y crea tablas e índice faltantes. El historial mantiene la interfaz `get_all()` existente.
+SQLite usa modelos SQLAlchemy 2 (ORM, sin SQL a mano) y sesiones por operación en `python/infrastructure/persistence/`; `create_all` conserva el esquema existente y crea tablas e índice faltantes. El historial mantiene la interfaz `get_all()` existente. El catálogo de materias de Resolver (`catalog.sqlite3`, tabla `notebook`) también usa SQLAlchemy en `resolver_material.py`. Excepción documentada: las búsquedas FTS5 (`chunk_fts ... MATCH`) de `notebook_ingest.py` y `notebook_lexical.py` siguen en SQL porque el ORM no modela tablas virtuales FTS5.
